@@ -1,5 +1,6 @@
 const express = require("express");
 const { pool } = require("../config/database");
+const { requireRole } = require("../middlewares/auth");
 
 const router = express.Router();
 
@@ -82,7 +83,7 @@ router.get("/:id", async (req, res, next) => {
   }
 });
 
-router.post("/", async (req, res, next) => {
+router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, next) => {
   const connection = await pool.getConnection();
   try {
     const b = req.body;
@@ -136,7 +137,7 @@ router.post("/", async (req, res, next) => {
   }
 });
 
-router.put("/:id", async (req, res, next) => {
+router.put("/:id", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, next) => {
   const connection = await pool.getConnection();
   try {
     const b = req.body;
@@ -182,7 +183,7 @@ router.put("/:id", async (req, res, next) => {
   }
 });
 
-router.delete("/:id", async (req, res, next) => {
+router.delete("/:id", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, next) => {
   try {
     const [movements] = await pool.query(
       "SELECT id FROM mouvements_stock WHERE medicament_id=? LIMIT 1",

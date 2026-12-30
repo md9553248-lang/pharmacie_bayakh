@@ -721,3 +721,61 @@ code {
   font-family: 'Courier New', monospace;
   font-size: .78rem;
 }
+
+.login-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(26, 35, 50, .82);
+  backdrop-filter: blur(5px);
+}
+.login-overlay.open {
+  display: flex;
+}
+.login-card {
+  width: min(390px, 100%);
+  padding: 28px;
+  border-radius: 14px;
+  background: var(--blanc);
+  box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  text-align: center;
+}
+.login-logo {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: var(--vert-clair);
+  font-size: 28px;
+}
+.login-card h1 {
+  font-size: 1.25rem;
+  margin-bottom: 6px;
+}
+.login-card p {
+  color: var(--gris-texte);
+  font-size: .86rem;
+  margin-bottom: 18px;
+}
+.login-card form {
+  text-align: left;
+}
+.login-card .form-group {
+  margin-bottom: 14px;
+}
+.login-error {
+  display: none;
+  margin-bottom: 12px;
+  padding: 9px 11px;
+  border-radius: 7px;
+  color: var(--rouge);
+  background: var(--rouge-clair);
+  font-size: .82rem;
+}

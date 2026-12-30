@@ -6,11 +6,15 @@ const session = require("express-session");
 const { rateLimit } = require("express-rate-limit");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
-const { verifyDatabaseConnection } = require("./config/database");
+const { verifyDatabaseConnection, pool } = require("./config/database");
+const MySQLSessionStore = require("./services/MySQLSessionStore");
 const medicamentsRouter = require("./routes/medicaments");
 const entreesRouter = require("./routes/entrees");
 const ventesRouter = require("./routes/ventes");
 const dashboardRouter = require("./routes/dashboard");
+const authRouter = require("./routes/auth");
+const { requireAuth, requireRole } = require("./middlewares/auth");
+const { requireCsrf } = require("./middlewares/csrf");
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
@@ -25,6 +29,12 @@ app.use(cors({
   credentials: true,
 }));
 
+if (process.env.NODE_ENV === "production" && !process.env.SESSION_SECRET) {
+  throw new Error("SESSION_SECRET est obligatoire en production");
+}
+
+const sessionStore = new MySQLSessionStore(pool);
+
 app.use(session({
   name: "pharmacie.sid",
   secret: process.env.SESSION_SECRET || "development-only-change-me",
@@ -36,6 +46,7 @@ app.use(session({
     sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
     maxAge: Number(process.env.SESSION_MAX_AGE || 28800000),
   },
+  store: sessionStore,
 }));
 
 app.use("/api", rateLimit({
@@ -45,10 +56,23 @@ app.use("/api", rateLimit({
   legacyHeaders: false,
 }));
 
-app.use("/api/medicaments", medicamentsRouter);
-app.use("/api/entrees", entreesRouter);
-app.use("/api/ventes", ventesRouter);
-app.use("/api/dashboard", dashboardRouter);
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { erreur: "Trop de tentatives. Réessayez plus tard." },
+});
+
+app.use("/api/auth", requireCsrf);
+app.use("/api/auth/login", loginLimiter);
+app.use("/api/auth", authRouter);
+app.use("/api", requireCsrf);
+
+app.use("/api/medicaments", requireAuth, medicamentsRouter);
+app.use("/api/entrees", requireAuth, entreesRouter);
+app.use("/api/ventes", requireAuth, ventesRouter);
+app.use("/api/dashboard", requireAuth, dashboardRouter);
 
 app.get("/api/health", async (req, res, next) => {
   try {

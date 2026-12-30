@@ -131,6 +131,7 @@ function fermerSidebarMobile() {
 
 /* ── Initialisation globale ─────────────────────────────────────────────── */
 document.addEventListener("DOMContentLoaded", () => {
+  window.demarrerApplication = () => {
   // Initialiser les selects mois/année
   ["entrees","ventes","bilan"].forEach(p => {
     const sm = document.getElementById(p + "-mois");
@@ -141,4 +142,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Lancer la page par défaut
   allerPage("dashboard");
+  };
+
+  window.PHARMACIE_APP_READY = true;
+  if (window.PHARMACIE_AUTHENTICATED) {
+    window.demarrerApplication();
+  }
 });

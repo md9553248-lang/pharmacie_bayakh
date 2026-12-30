@@ -38,3 +38,13 @@ Application professionnelle de gestion de stock pharmaceutique pour une pharmaci
    ```
 
 7. Servir séparément `frontend/`, par exemple avec un serveur HTTP local.
+
+## Phase 4 - utilisateur administrateur
+
+Créer un compte administrateur après avoir configuré MySQL :
+
+```bash
+npm run db:create-admin
+```
+
+Les identifiants sont lus depuis `ADMIN_NAME`, `ADMIN_EMAIL` et `ADMIN_PASSWORD`.

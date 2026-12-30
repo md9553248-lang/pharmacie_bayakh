@@ -2,7 +2,14 @@
 const API = window.PHARMACIE_API_URL || "http://localhost:3001/api";
 
 async function req(method, url, data) {
-  const opts = { method, headers: { "Content-Type": "application/json" } };
+  const opts = {
+    method,
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+  };
+  if (window.PHARMACIE_CSRF_TOKEN && ["POST","PUT","PATCH","DELETE"].includes(method)) {
+    opts.headers["X-CSRF-Token"] = window.PHARMACIE_CSRF_TOKEN;
+  }
   if (data) opts.body = JSON.stringify(data);
   const res  = await fetch(API + url, opts);
   const json = await res.json();

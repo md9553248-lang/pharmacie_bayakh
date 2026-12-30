@@ -1,5 +1,6 @@
 const express = require("express");
 const { pool } = require("../config/database");
+const { requireRole } = require("../middlewares/auth");
 
 const router = express.Router();
 
@@ -37,7 +38,7 @@ router.get("/", async (req, res, next) => {
   }
 });
 
-router.post("/", async (req, res, next) => {
+router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, next) => {
   const connection = await pool.getConnection();
   try {
     const b = req.body;
@@ -142,7 +143,7 @@ router.post("/", async (req, res, next) => {
   }
 });
 
-router.delete("/:id", async (req, res, next) => {
+router.delete("/:id", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, next) => {
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
