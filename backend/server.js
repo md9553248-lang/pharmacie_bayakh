@@ -40,6 +40,7 @@ app.use(cors({
       : callback(new Error("Origine non autorisée"));
   },
   credentials: true,
+  exposedHeaders: ["Content-Disposition", "X-Report-Reference"],
 }));
 
 if (process.env.NODE_ENV === "production" && !process.env.SESSION_SECRET) {

@@ -78,3 +78,21 @@ Démarrer le frontend sur le port 8080 :
 cd frontend
 python -m http.server 8080
 ```
+
+## Étape 5 - PDF, Excel et impression
+
+Les exports PDF et `.xlsx` sont générés côté API depuis les requêtes MySQL des
+rapports. Les routes `/api/rapports/export/pdf` et
+`/api/rapports/export/excel` nécessitent une session authentifiée et acceptent
+les mêmes filtres que les rapports. Pour exporter un bilan périodique, ajouter
+`type_bilan=journalier`, `hebdomadaire`, `mensuel` ou `annuel`.
+
+Les exports incluent la période, l'heure de génération, le responsable et une
+référence. L'interface conserve également l'export CSV et propose une impression
+directe avec une feuille de style A4 dédiée.
+
+Installer les dépendances d'export si nécessaire :
+
+```bash
+npm install exceljs pdfkit
+```

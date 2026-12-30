@@ -6,6 +6,7 @@
   <title>Pharmacie — Hôpital de Bayakh</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/print.css">
   <!-- html5-qrcode pour le scanner caméra -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 </head>
@@ -332,7 +333,7 @@
     <div class="page" id="page-rapports">
       <div class="card">
         <div class="card-header">
-          <div class="filtres">
+          <div class="filtres no-print">
             <input type="date" id="rapports-date-debut" aria-label="Date de début">
             <input type="date" id="rapports-date-fin" aria-label="Date de fin">
             <select id="rapports-medicament"><option value="">Tous les médicaments</option></select>
@@ -357,11 +358,14 @@
             </select>
             <button type="button" class="btn btn-secondary" onclick="chargerRapports()">Appliquer</button>
           </div>
-          <div style="display:flex;gap:8px">
-            <button class="btn btn-secondary" onclick="imprimerRapport()">🖨️ PDF</button>
-            <button class="btn btn-secondary" onclick="exporterRapportCSV()">📥 Excel CSV</button>
+          <div class="report-actions no-print">
+            <button type="button" class="btn btn-secondary" onclick="exporterRapport('pdf')">📄 PDF</button>
+            <button type="button" class="btn btn-secondary" onclick="exporterRapport('excel')">📥 Excel (.xlsx)</button>
+            <button type="button" class="btn btn-secondary" onclick="exporterRapportCSV()">CSV</button>
+            <button type="button" class="btn btn-secondary" onclick="imprimerRapport()">🖨️ Imprimer</button>
           </div>
         </div>
+        <div class="report-print-meta" id="rapports-print-meta"></div>
         <div class="card-body" id="rapports-content">
           <div class="empty-state"><p>Chargement…</p></div>
         </div>

@@ -84,6 +84,25 @@ const api = {
     });
     return req("GET", `/rapports/bilan/${encodeURIComponent(type)}${params.size ? "?" + params : ""}`);
   },
+  exporterRapport: async (format, filtres = {}) => {
+    if (!["pdf", "excel"].includes(format)) throw new Error("Format de rapport invalide");
+    const params = new URLSearchParams();
+    Object.entries(filtres).forEach(([key, value]) => {
+      if (value !== "" && value != null) params.set(key, value);
+    });
+    const query = params.size ? `?${params}` : "";
+    const response = await fetch(`${API}/rapports/export/${format}${query}`, {
+      method: "GET",
+      credentials: "include",
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(body.erreur || "Échec de l'export du rapport");
+    }
+    const disposition = response.headers.get("Content-Disposition") || "";
+    const filename = disposition.match(/filename="([^"]+)"/i)?.[1];
+    return { blob: await response.blob(), filename };
+  },
 
   // Dashboard
   getDashboard: ()           => req("GET", "/dashboard"),
