@@ -333,8 +333,29 @@
       <div class="card">
         <div class="card-header">
           <div class="filtres">
-            <select id="rapports-mois"></select>
-            <select id="rapports-annee"></select>
+            <input type="date" id="rapports-date-debut" aria-label="Date de début">
+            <input type="date" id="rapports-date-fin" aria-label="Date de fin">
+            <select id="rapports-medicament"><option value="">Tous les médicaments</option></select>
+            <select id="rapports-categorie"><option value="">Toutes les catégories</option></select>
+            <select id="rapports-mouvement">
+              <option value="">Tous les mouvements</option>
+              <option value="entree">Entrée</option>
+              <option value="sortie">Sortie</option>
+              <option value="vente">Vente</option>
+              <option value="annulation">Annulation</option>
+              <option value="inventaire">Inventaire</option>
+              <option value="ajustement">Ajustement</option>
+            </select>
+            <select id="rapports-utilisateur"><option value="">Tous les utilisateurs</option></select>
+            <select id="rapports-fournisseur"><option value="">Tous les fournisseurs</option></select>
+            <select id="rapports-type-bilan">
+              <option value="">Rapport détaillé</option>
+              <option value="journalier">Bilan journalier</option>
+              <option value="hebdomadaire">Bilan hebdomadaire</option>
+              <option value="mensuel">Bilan mensuel</option>
+              <option value="annuel">Bilan annuel</option>
+            </select>
+            <button type="button" class="btn btn-secondary" onclick="chargerRapports()">Appliquer</button>
           </div>
           <div style="display:flex;gap:8px">
             <button class="btn btn-secondary" onclick="imprimerRapport()">🖨️ PDF</button>

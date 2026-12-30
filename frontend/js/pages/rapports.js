@@ -1,20 +1,27 @@
 let _rapportCourant = null;
 
 async function chargerRapports() {
-  const moisSelect = document.getElementById("rapports-mois");
-  const anneeSelect = document.getElementById("rapports-annee");
-  if (moisSelect && !moisSelect.options.length) {
-    remplirSelectMois(moisSelect);
-  }
-  if (anneeSelect && !anneeSelect.options.length) {
-    remplirSelectAnnee(anneeSelect);
-  }
-  const mois = moisSelect?.value;
-  const annee = anneeSelect?.value;
+  await remplirFiltresRapports();
+  const filtres = {
+    date_debut: document.getElementById("rapports-date-debut")?.value,
+    date_fin: document.getElementById("rapports-date-fin")?.value,
+    medicament_id: document.getElementById("rapports-medicament")?.value,
+    categorie_id: document.getElementById("rapports-categorie")?.value,
+    type_mouvement: document.getElementById("rapports-mouvement")?.value,
+    user_id: document.getElementById("rapports-utilisateur")?.value,
+    fournisseur_id: document.getElementById("rapports-fournisseur")?.value,
+  };
+  const typeBilan = document.getElementById("rapports-type-bilan")?.value;
   const container = document.getElementById("rapports-content");
   container.innerHTML = spinnerHtml();
   try {
-    const rapport = await api.getRapports(mois, annee);
+    let rapport;
+    if (typeBilan) {
+      rapport = await api.getBilanRapport(typeBilan, filtres);
+      afficherBilanRapport(rapport);
+      return;
+    }
+    rapport = await api.getRapportsFiltres(filtres);
     _rapportCourant = rapport;
     container.innerHTML = `
       <div class="stats-grid">
@@ -56,8 +63,75 @@ function tableauRapport(titre, colonnes, lignes) {
     </tbody></table></div></div>`;
 }
 
+async function remplirFiltresRapports() {
+  try {
+    const filtres = await api.getFiltresRapports();
+    const medicament = document.getElementById("rapports-medicament");
+    const categorie = document.getElementById("rapports-categorie");
+    const utilisateur = document.getElementById("rapports-utilisateur");
+    const fournisseur = document.getElementById("rapports-fournisseur");
+    if (medicament) medicament.innerHTML =
+      `<option value="">Tous les médicaments</option>` +
+      filtres.medicaments.map(item => `<option value="${item.id}">${item.nom}</option>`).join("");
+    if (categorie) categorie.innerHTML =
+      `<option value="">Toutes les catégories</option>` +
+      filtres.categories.map(item => `<option value="${item.id}">${item.nom}</option>`).join("");
+    if (utilisateur) utilisateur.innerHTML =
+      `<option value="">Tous les utilisateurs</option>` +
+      filtres.utilisateurs.map(item => `<option value="${item.id}">${item.nom}</option>`).join("");
+    if (fournisseur) fournisseur.innerHTML =
+      `<option value="">Tous les fournisseurs</option>` +
+      filtres.fournisseurs.map(item => `<option value="${item.id}">${item.nom}</option>`).join("");
+  } catch (error) {
+    toast(error.message, "error");
+  }
+}
+
+function afficherBilanRapport(bilan) {
+  _rapportCourant = bilan;
+  const container = document.getElementById("rapports-content");
+  container.innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-icon bleu">📥</div><div class="stat-body">
+        <div class="stat-value">${bilan.entrees.quantite}</div><div class="stat-label">Unités entrées</div>
+      </div></div>
+      <div class="stat-card"><div class="stat-icon orange">📤</div><div class="stat-body">
+        <div class="stat-value">${bilan.sorties.quantite}</div><div class="stat-label">Unités sorties</div>
+      </div></div>
+      <div class="stat-card"><div class="stat-icon vert">🛒</div><div class="stat-body">
+        <div class="stat-value">${bilan.ventes.quantite}</div><div class="stat-label">Unités vendues</div>
+      </div></div>
+      <div class="stat-card"><div class="stat-icon vert">💰</div><div class="stat-body">
+        <div class="stat-value">${fcfa(bilan.ventes.chiffre_affaires)}</div><div class="stat-label">Chiffre d'affaires</div>
+      </div></div>
+    </div>
+    ${tableauRapport("Indicateurs financiers", ["Coût produits vendus","Marge brute","Nombre de ventes","Montant des entrées"], [[
+      fcfa(bilan.ventes.cout_vendu),
+      fcfa(bilan.ventes.marge_brute),
+      bilan.ventes.nombre,
+      fcfa(bilan.entrees.montant),
+    ]])}
+  `;
+}
+
 function exporterRapportCSV() {
   if (!_rapportCourant) return;
+  if (_rapportCourant.type) {
+    const rows = [
+      ["Type", _rapportCourant.type],
+      ["Début", _rapportCourant.periode.date_debut],
+      ["Fin", _rapportCourant.periode.date_fin],
+      ["Unités entrées", _rapportCourant.entrees.quantite],
+      ["Montant entrées", _rapportCourant.entrees.montant],
+      ["Unités sorties", _rapportCourant.sorties.quantite],
+      ["Unités vendues", _rapportCourant.ventes.quantite],
+      ["Chiffre d'affaires", _rapportCourant.ventes.chiffre_affaires],
+      ["Coût vendu", _rapportCourant.ventes.cout_vendu],
+      ["Marge brute", _rapportCourant.ventes.marge_brute],
+    ];
+    telechargerCSV(rows, "bilan-pharmacie-bayakh.csv");
+    return;
+  }
   const sections = [
     ["Consommation", "Médicament","Quantité","Chiffre d'affaires","Coût vendu"],
     ..._rapportCourant.consommation.map(r =>
@@ -71,6 +145,19 @@ function exporterRapportCSV() {
   const link = document.createElement("a");
   link.href = url;
   link.download = "rapport-pharmacie-bayakh.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function telechargerCSV(rows, filename) {
+  const csv = rows.map(row =>
+    row.map(value => `"${String(value ?? "").replaceAll('"','""')}"`).join(";")
+  ).join("\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
   link.click();
   URL.revokeObjectURL(url);
 }

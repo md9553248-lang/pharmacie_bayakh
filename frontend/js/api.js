@@ -69,6 +69,21 @@ const api = {
   // Rapports
   getRapports: (mois, annee) =>
     req("GET", `/rapports${mois && annee ? `?mois=${mois}&annee=${annee}` : ""}`),
+  getRapportsFiltres: (filtres = {}) => {
+    const params = new URLSearchParams();
+    Object.entries(filtres).forEach(([key, value]) => {
+      if (value !== "" && value != null) params.set(key, value);
+    });
+    return req("GET", `/rapports${params.size ? "?" + params : ""}`);
+  },
+  getFiltresRapports: () => req("GET", "/rapports/filtres"),
+  getBilanRapport: (type, filtres = {}) => {
+    const params = new URLSearchParams();
+    Object.entries(filtres).forEach(([key, value]) => {
+      if (value !== "" && value != null) params.set(key, value);
+    });
+    return req("GET", `/rapports/bilan/${encodeURIComponent(type)}${params.size ? "?" + params : ""}`);
+  },
 
   // Dashboard
   getDashboard: ()           => req("GET", "/dashboard"),
