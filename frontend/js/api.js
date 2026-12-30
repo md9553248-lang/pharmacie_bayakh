@@ -41,6 +41,7 @@ const api = {
   // Ventes
   getVentes:  (mois, annee) => req("GET",    `/ventes${mois ? `?mois=${mois}&annee=${annee}` : ""}`),
   creerVente: (d)           => req("POST",   "/ventes", d),
+  getVente:   (id)          => req("GET", `/ventes/${id}`),
   suppVente:  (id)          => req("DELETE", `/ventes/${id}`),
 
   // Sorties
