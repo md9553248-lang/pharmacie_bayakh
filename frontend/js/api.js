@@ -36,11 +36,17 @@ const api = {
   getEntrees:  (mois, annee) => req("GET",    `/entrees${mois ? `?mois=${mois}&annee=${annee}` : ""}`),
   creerEntree: (d)           => req("POST",   "/entrees", d),
   suppEntree:  (id)          => req("DELETE", `/entrees/${id}`),
+  getEntree:   (id)          => req("GET", `/entrees/${id}`),
 
   // Ventes
   getVentes:  (mois, annee) => req("GET",    `/ventes${mois ? `?mois=${mois}&annee=${annee}` : ""}`),
   creerVente: (d)           => req("POST",   "/ventes", d),
   suppVente:  (id)          => req("DELETE", `/ventes/${id}`),
+
+  // Sorties
+  getSorties:  (mois,annee) => req("GET", `/sorties${mois ? `?mois=${mois}&annee=${annee}` : ""}`),
+  creerSortie: (d)          => req("POST", "/sorties", d),
+  suppSortie:  (id)         => req("DELETE", `/sorties/${id}`),
 
   // Dashboard
   getDashboard: ()           => req("GET", "/dashboard"),

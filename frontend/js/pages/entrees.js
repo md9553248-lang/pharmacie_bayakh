@@ -20,8 +20,12 @@ async function chargerEntrees(mois, annee) {
         <td>${e.fournisseur || '<span class="text-gris">—</span>'}</td>
         <td>${e.notes || '<span class="text-gris">—</span>'}</td>
         <td>${dateHeureLocale(e.date_entree)}</td>
-        <td><button class="btn btn-danger btn-sm btn-icon" title="Annuler"
-          onclick="annulerEntree(${e.id})">🗑️</button></td>
+        <td>
+          <button class="btn btn-secondary btn-sm" title="Imprimer"
+            onclick="imprimerEntree(${e.id})">🖨️</button>
+          <button class="btn btn-danger btn-sm btn-icon" title="Annuler"
+            onclick="annulerEntree(${e.id})">🗑️</button>
+        </td>
       </tr>`).join("");
   } catch(e) {
     tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><p class="text-rouge">Erreur: ${e.message}</p></div></td></tr>`;
@@ -117,4 +121,41 @@ async function annulerEntree(id) {
       document.getElementById("entrees-annee").value
     );
   } catch(e) { toast(e.message, "error"); }
+}
+
+async function imprimerEntree(id) {
+  try {
+    const result = await api.getEntree(id);
+    const entree = result.entree;
+    const lignes = result.details.map(detail =>
+      `<tr>
+        <td>${detail.medicament_nom} ${detail.dosage || ""}</td>
+        <td>${detail.numero_lot}</td>
+        <td>${detail.quantite}</td>
+        <td>${fcfa(detail.prix_achat_unitaire)}</td>
+        <td>${fcfa(detail.quantite * detail.prix_achat_unitaire)}</td>
+      </tr>`
+    ).join("");
+    const fenetre = window.open("", "_blank", "width=900,height=700");
+    fenetre.document.write(`<!doctype html><html><head><meta charset="utf-8">
+      <title>Bon de réception</title>
+      <style>
+        body{font-family:Arial,sans-serif;padding:24px;color:#1a2332}
+        h1{font-size:22px} table{width:100%;border-collapse:collapse;margin-top:20px}
+        th,td{border:1px solid #dde3eb;padding:8px;text-align:left}
+        th{background:#f4f6f8}.meta{display:flex;justify-content:space-between}
+        @media print{button{display:none}}
+      </style></head><body>
+      <h1>Bon de réception — ${entree.numero_reception}</h1>
+      <div class="meta"><span>Fournisseur: ${entree.fournisseur || "—"}</span>
+      <span>Date: ${dateHeureLocale(entree.date_reception)}</span></div>
+      <table><thead><tr><th>Médicament</th><th>Lot</th><th>Qté</th>
+      <th>Prix</th><th>Total</th></tr></thead><tbody>${lignes}</tbody></table>
+      <p>Observations: ${entree.observations || "—"}</p>
+      <button onclick="window.print()">Imprimer</button>
+      </body></html>`);
+    fenetre.document.close();
+  } catch (error) {
+    toast(error.message, "error");
+  }
 }

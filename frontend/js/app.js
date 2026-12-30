@@ -5,6 +5,7 @@ const pages = {
   dashboard:   { titre:"Tableau de bord",   charger: chargerDashboard },
   medicaments: { titre:"Médicaments",        charger: () => chargerMedicaments() },
   lots:        { titre:"Lots et péremptions", charger: chargerLots },
+  sorties:     { titre:"Sorties de stock", charger: chargerSorties },
   entrees:     { titre:"Entrées de stock",   charger: chargerPageEntrees },
   ventes:      { titre:"Ventes",             charger: chargerPageVentes },
   historique:  { titre:"Historique",         charger: chargerHistorique },
@@ -95,6 +96,7 @@ async function chargerHistorique() {
           <td>${e.quantite}</td>
           <td>${e.prix_achat ? fcfa(e.prix_achat) : "—"}</td>
           <td>
+            <button class="btn btn-secondary btn-sm" onclick="imprimerEntree(${e.id})">🖨️</button>
             <button class="btn btn-danger btn-sm btn-icon" onclick="annulerEntreeHisto(${e.id})">🗑️</button>
           </td>
         </tr>`).join("");

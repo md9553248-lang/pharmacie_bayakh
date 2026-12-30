@@ -38,6 +38,43 @@ router.get("/", async (req, res, next) => {
   }
 });
 
+router.get("/:id", async (req, res, next) => {
+  try {
+    const [entrees] = await pool.query(
+      `SELECT e.*,f.nom AS fournisseur,u.nom AS agent_nom
+       FROM entrees e
+       LEFT JOIN fournisseurs f ON f.id=e.fournisseur_id
+       LEFT JOIN users u ON u.id=e.agent_id
+       WHERE e.id=? LIMIT 1`,
+      [req.params.id]
+    );
+    if (!entrees.length) throw errorStatus(404, "Entrée non trouvée");
+    const [details] = await pool.query(
+      `SELECT ed.quantite,ed.prix_achat_unitaire,
+              m.nom_commercial AS medicament_nom,m.dosage,
+              l.numero_lot,l.date_peremption
+       FROM entree_details ed
+       JOIN medicaments m ON m.id=ed.medicament_id
+       JOIN lots l ON l.id=ed.lot_id
+       WHERE ed.entree_id=?`,
+      [req.params.id]
+    );
+    res.json({
+      entree: {
+        ...entrees[0],
+        fournisseur: entrees[0].fournisseur,
+      },
+      details: details.map(detail => ({
+        ...detail,
+        quantite: Number(detail.quantite),
+        prix_achat_unitaire: Number(detail.prix_achat_unitaire),
+      })),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, next) => {
   const connection = await pool.getConnection();
   try {
@@ -79,13 +116,14 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
 
     const [entree] = await connection.execute(
       `INSERT INTO entrees
-       (numero_reception,fournisseur_id,date_reception,numero_facture,observations,statut)
-       VALUES (?,?,?,?,?, 'validee')`,
+       (numero_reception,fournisseur_id,date_reception,numero_facture,agent_id,observations,statut)
+       VALUES (?,?,?,?,?,?, 'validee')`,
       [
         numeroReception,
         fournisseurId,
         dateReception,
         b.numero_facture || null,
+        req.session?.user?.id || null,
         b.notes || b.observations || null,
       ]
     );
