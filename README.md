@@ -48,3 +48,33 @@ npm run db:create-admin
 ```
 
 Les identifiants sont lus depuis `ADMIN_NAME`, `ADMIN_EMAIL` et `ADMIN_PASSWORD`.
+
+## Sauvegarde et restauration
+
+Créer une sauvegarde :
+
+```bash
+npm run db:backup
+```
+
+Le fichier est créé dans `backups/`.
+
+Restaurer une sauvegarde :
+
+```bash
+npm run db:restore -- backups/pharmacie-bayakh-2026-01-01.sql
+```
+
+## Tests et démarrage
+
+```bash
+npm test
+npm start
+```
+
+Démarrer le frontend sur le port 8080 :
+
+```bash
+cd frontend
+python -m http.server 8080
+```

@@ -30,7 +30,15 @@ app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(cookieParser());
 app.use(cors({
-  origin: process.env.FRONTEND_URL || "http://localhost:8080",
+  origin(origin, callback) {
+    if (!origin) return callback(null, true);
+    const allowed = (process.env.FRONTEND_URL || "http://localhost:8080")
+      .split(",")
+      .map(value => value.trim());
+    return allowed.includes(origin)
+      ? callback(null, true)
+      : callback(new Error("Origine non autorisée"));
+  },
   credentials: true,
 }));
 
@@ -98,6 +106,9 @@ app.use((req, res) => {
 });
 
 app.use((error, req, res, next) => {
+  if (error && error.message === "Origine non autorisée") {
+    return res.status(403).json({ erreur: "Origine non autorisée" });
+  }
   if (error && error.code === "ER_DUP_ENTRY") {
     return res.status(409).json({ erreur: "Cette valeur existe déjà" });
   }

@@ -3,5 +3,6 @@ node_modules/
 *.log
 backups/*.sql
 backups/*.gz
+backups/*.sql
 coverage/
 .DS_Store
