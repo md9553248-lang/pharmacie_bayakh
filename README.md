@@ -1,0 +1,40 @@
+# Pharmacie de Bayakh
+
+Application professionnelle de gestion de stock pharmaceutique pour une pharmacie hospitalière.
+
+## Stack
+
+- Frontend : HTML5, CSS3 et JavaScript vanilla
+- Backend : Node.js et Express
+- Base de données : MySQL
+- Authentification prévue : sessions sécurisées et bcrypt
+
+## Installation
+
+1. Copier `.env.example` vers `.env`.
+2. Configurer la connexion MySQL.
+3. Installer les dépendances :
+
+   ```bash
+   npm install
+   ```
+
+4. Créer la base avec la migration initiale :
+
+   ```bash
+   mysql --host=127.0.0.1 --port=3306 --user=UTILISATEUR --password \
+     < database/migrations/001_initial_schema.sql
+   ```
+5. Vérifier la connexion :
+
+   ```bash
+   npm run db:check
+   ```
+
+6. Démarrer l'API :
+
+   ```bash
+   npm start
+   ```
+
+7. Servir séparément `frontend/`, par exemple avec un serveur HTTP local.

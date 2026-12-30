@@ -1,0 +1,25 @@
+@media (max-width: 700px) {
+  #main {
+    margin-left: 0;
+  }
+
+  #sidebar {
+    transform: translateX(-100%);
+  }
+
+  #sidebar.open {
+    transform: translateX(0);
+  }
+
+  .btn-menu-mobile {
+    display: block;
+  }
+
+  .deux-cols {
+    grid-template-columns: 1fr !important;
+  }
+
+  .content {
+    padding: 16px;
+  }
+}

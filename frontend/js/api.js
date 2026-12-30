@@ -1,5 +1,5 @@
 // js/api.js — Tous les appels API vers le backend
-const API = "http://localhost:3001/api";
+const API = window.PHARMACIE_API_URL || "http://localhost:3001/api";
 
 async function req(method, url, data) {
   const opts = { method, headers: { "Content-Type": "application/json" } };

@@ -1,0 +1,7 @@
+node_modules/
+.env
+*.log
+backups/*.sql
+backups/*.gz
+coverage/
+.DS_Store
