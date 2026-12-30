@@ -26,6 +26,12 @@ const api = {
   modifMedicament:  (id,d) => req("PUT",    `/medicaments/${id}`, d),
   suppMedicament:   (id)   => req("DELETE", `/medicaments/${id}`),
 
+  // Lots
+  getLots:          (medicamentId) => req("GET", `/lots${medicamentId ? "?medicament_id="+medicamentId : ""}`),
+  getLot:           (id)   => req("GET", `/lots/${id}`),
+  creerLot:         (d)    => req("POST", "/lots", d),
+  modifStatutLot:   (id,s) => req("PATCH", `/lots/${id}/statut`, { statut:s }),
+
   // Entrées
   getEntrees:  (mois, annee) => req("GET",    `/entrees${mois ? `?mois=${mois}&annee=${annee}` : ""}`),
   creerEntree: (d)           => req("POST",   "/entrees", d),

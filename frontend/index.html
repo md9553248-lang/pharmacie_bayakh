@@ -56,6 +56,9 @@
     <button class="nav-item" data-page="entrees" onclick="allerPage('entrees')">
       <span class="icon">📥</span> Entrées de stock
     </button>
+    <button class="nav-item" data-page="lots" onclick="allerPage('lots')">
+      <span class="icon">📦</span> Lots et péremptions
+    </button>
     <div class="nav-section">Ventes</div>
     <button class="nav-item" data-page="ventes" onclick="allerPage('ventes')">
       <span class="icon">🛒</span> Ventes
@@ -179,6 +182,29 @@
             </thead>
             <tbody id="meds-tbody">
               <tr><td colspan="9"><div class="empty-state"><p>Chargement…</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ LOTS ══ -->
+    <div class="page" id="page-lots">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📦 Lots et péremptions</span>
+          <button class="btn btn-primary" onclick="ouvrirAjoutLot()">＋ Ajouter un lot</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Médicament</th><th>N° lot</th><th>Quantité initiale</th>
+                <th>Restant</th><th>Péremption</th><th>Fournisseur</th><th>Statut</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="lots-tbody">
+              <tr><td colspan="8"><div class="empty-state"><p>Chargement…</p></div></td></tr>
             </tbody>
           </table>
         </div>
@@ -315,6 +341,26 @@
             <input type="text" id="med-dosage" placeholder="Ex: 500mg" required>
           </div>
           <div class="form-group">
+            <label for="med-dci">DCI</label>
+            <input type="text" id="med-dci" placeholder="Ex: Paracétamol">
+          </div>
+          <div class="form-group">
+            <label for="med-forme">Forme pharmaceutique</label>
+            <input type="text" id="med-forme" placeholder="Ex: Comprimé">
+          </div>
+          <div class="form-group">
+            <label for="med-unite">Unité de gestion</label>
+            <input type="text" id="med-unite" value="unité" placeholder="unité, boîte, flacon">
+          </div>
+          <div class="form-group">
+            <label for="med-stock-max">Stock maximal</label>
+            <input type="number" id="med-stock-max" min="0" placeholder="Optionnel">
+          </div>
+          <div class="form-group full">
+            <label for="med-description">Description</label>
+            <textarea id="med-description" rows="2" placeholder="Informations complémentaires"></textarea>
+          </div>
+          <div class="form-group">
             <label for="med-categorie">Catégorie</label>
             <input type="text" id="med-categorie" placeholder="Ex: Antibiotique" list="liste-categories">
             <datalist id="liste-categories">
@@ -354,6 +400,58 @@
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="fermerModal('modal-med')">Annuler</button>
       <button class="btn btn-primary" id="btn-sauvegarder-med" onclick="sauvegarderMed()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Modale lot ── -->
+<div class="modal-overlay" id="modal-lot">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Ajouter un lot</h3>
+      <button class="btn-close" onclick="fermerModal('modal-lot')">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="form-lot" onsubmit="event.preventDefault(); sauvegarderLot()">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label for="lot-medicament">Médicament *</label>
+            <select id="lot-medicament" required></select>
+          </div>
+          <div class="form-group">
+            <label for="lot-numero">Numéro de lot *</label>
+            <input type="text" id="lot-numero" required>
+          </div>
+          <div class="form-group">
+            <label for="lot-qte-init">Quantité initiale *</label>
+            <input type="number" id="lot-qte-init" min="1" required>
+          </div>
+          <div class="form-group">
+            <label for="lot-qte-restante">Quantité restante</label>
+            <input type="number" id="lot-qte-restante" min="0">
+          </div>
+          <div class="form-group">
+            <label for="lot-fabrication">Date de fabrication</label>
+            <input type="date" id="lot-fabrication">
+          </div>
+          <div class="form-group">
+            <label for="lot-peremption">Date de péremption *</label>
+            <input type="date" id="lot-peremption" required>
+          </div>
+          <div class="form-group">
+            <label for="lot-prix">Prix d'achat/unité</label>
+            <input type="number" id="lot-prix" min="0" step="1">
+          </div>
+          <div class="form-group">
+            <label for="lot-reception">Date de réception</label>
+            <input type="datetime-local" id="lot-reception">
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="fermerModal('modal-lot')">Annuler</button>
+      <button class="btn btn-primary" id="btn-sauvegarder-lot" onclick="sauvegarderLot()">Enregistrer</button>
     </div>
   </div>
 </div>
@@ -537,6 +635,7 @@
 <script src="js/scanner.js"></script>
 <script src="js/pages/dashboard.js"></script>
 <script src="js/pages/medicaments.js"></script>
+<script src="js/pages/lots.js"></script>
 <script src="js/pages/entrees.js"></script>
 <script src="js/pages/ventes.js"></script>
 <script src="js/pages/bilan.js"></script>

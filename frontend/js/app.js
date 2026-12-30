@@ -4,6 +4,7 @@
 const pages = {
   dashboard:   { titre:"Tableau de bord",   charger: chargerDashboard },
   medicaments: { titre:"Médicaments",        charger: () => chargerMedicaments() },
+  lots:        { titre:"Lots et péremptions", charger: chargerLots },
   entrees:     { titre:"Entrées de stock",   charger: chargerPageEntrees },
   ventes:      { titre:"Ventes",             charger: chargerPageVentes },
   historique:  { titre:"Historique",         charger: chargerHistorique },

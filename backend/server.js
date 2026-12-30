@@ -12,6 +12,7 @@ const medicamentsRouter = require("./routes/medicaments");
 const entreesRouter = require("./routes/entrees");
 const ventesRouter = require("./routes/ventes");
 const dashboardRouter = require("./routes/dashboard");
+const lotsRouter = require("./routes/lots");
 const authRouter = require("./routes/auth");
 const { requireAuth, requireRole } = require("./middlewares/auth");
 const { requireCsrf } = require("./middlewares/csrf");
@@ -73,6 +74,7 @@ app.use("/api/medicaments", requireAuth, medicamentsRouter);
 app.use("/api/entrees", requireAuth, entreesRouter);
 app.use("/api/ventes", requireAuth, ventesRouter);
 app.use("/api/dashboard", requireAuth, dashboardRouter);
+app.use("/api/lots", requireAuth, lotsRouter);
 
 app.get("/api/health", async (req, res, next) => {
   try {

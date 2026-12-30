@@ -1,6 +1,7 @@
 const express = require("express");
 const { pool } = require("../config/database");
 const { requireRole } = require("../middlewares/auth");
+const { allocationFEFO } = require("../utils/fefo");
 
 const router = express.Router();
 
@@ -72,15 +73,9 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
        FOR UPDATE`,
       [medicamentId]
     );
-    let restant = quantite;
-    const allocations = [];
-    for (const lot of lots) {
-      if (restant === 0) break;
-      const prise = Math.min(restant, Number(lot.quantite_restante));
-      allocations.push({ lot, prise });
-      restant -= prise;
-    }
-    if (restant > 0) throw errorStatus(409, "Stock disponible incohérent avec les lots FEFO");
+    const allocation = allocationFEFO(lots, quantite);
+    const allocations = allocation.allocations;
+    if (allocation.restant > 0) throw errorStatus(409, "Stock disponible incohérent avec les lots FEFO");
 
     const dateVente = b.date_vente ? new Date(b.date_vente) : new Date();
     if (Number.isNaN(dateVente.getTime())) throw errorStatus(400, "Date de vente invalide");

@@ -26,6 +26,8 @@ function medicationAlias(row) {
     dci: row.dci,
     forme_pharmaceutique: row.forme_pharmaceutique,
     unite_gestion: row.unite_gestion,
+    stock_maximal: row.stock_maximal == null ? null : Number(row.stock_maximal),
+    description: row.description,
     actif: Boolean(row.actif),
   };
 }
@@ -107,17 +109,23 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
 
     const [result] = await connection.execute(
       `INSERT INTO medicaments
-       (categorie_id,nom_commercial,dosage,code_barres,prix_vente,stock_global,
-        seuil_minimal,date_expiration_approximative,actif)
-       VALUES (?,?,?,?,?,?,?,?,TRUE)`,
+       (categorie_id,nom_commercial,dci,forme_pharmaceutique,dosage,unite_gestion,
+        code_barres,prix_vente,stock_global,seuil_minimal,stock_maximal,
+        description,date_expiration_approximative,actif)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,TRUE)`,
       [
         categorieId,
         b.nom.trim(),
+        b.dci?.trim() || null,
+        b.forme?.trim() || null,
         b.dosage.trim(),
+        b.unite?.trim() || "unité",
         b.code_barres || null,
         Number(b.prix),
         Number(b.quantite),
         Number(b.seuil_alerte) || 10,
+        b.stock_maximal == null || b.stock_maximal === "" ? null : Number(b.stock_maximal),
+        b.description?.trim() || null,
         b.date_expiration || null,
       ]
     );
@@ -153,15 +161,21 @@ router.put("/:id", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res,
 
     const [result] = await connection.execute(
       `UPDATE medicaments SET categorie_id=?,nom_commercial=?,dosage=?,code_barres=?,
-       prix_vente=?,stock_global=?,seuil_minimal=?,date_expiration_approximative=? WHERE id=?`,
+       dci=?,forme_pharmaceutique=?,unite_gestion=?,prix_vente=?,stock_global=?,
+       seuil_minimal=?,stock_maximal=?,description=?,date_expiration_approximative=? WHERE id=?`,
       [
         categorieId,
         b.nom.trim(),
         b.dosage.trim(),
         b.code_barres || null,
+        b.dci?.trim() || null,
+        b.forme?.trim() || null,
+        b.unite?.trim() || "unité",
         Number(b.prix),
         Number(b.quantite),
         Number(b.seuil_alerte) || 10,
+        b.stock_maximal == null || b.stock_maximal === "" ? null : Number(b.stock_maximal),
+        b.description?.trim() || null,
         b.date_expiration || null,
         req.params.id,
       ]

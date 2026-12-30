@@ -59,6 +59,11 @@ async function ouvrirModifMed(id) {
     document.getElementById("med-id").value          = m.id;
     document.getElementById("med-nom").value         = m.nom;
     document.getElementById("med-dosage").value      = m.dosage;
+    document.getElementById("med-dci").value         = m.dci || "";
+    document.getElementById("med-forme").value       = m.forme_pharmaceutique || "";
+    document.getElementById("med-unite").value       = m.unite_gestion || "unité";
+    document.getElementById("med-stock-max").value   = m.stock_maximal || "";
+    document.getElementById("med-description").value = m.description || "";
     document.getElementById("med-categorie").value   = m.categorie || "";
     document.getElementById("med-prix").value        = m.prix;
     document.getElementById("med-quantite").value    = m.quantite;
@@ -74,6 +79,12 @@ async function sauvegarderMed() {
   const payload = {
     nom:             document.getElementById("med-nom").value.trim(),
     dosage:          document.getElementById("med-dosage").value.trim(),
+    dci:             document.getElementById("med-dci").value.trim(),
+    forme:           document.getElementById("med-forme").value.trim(),
+    unite:           document.getElementById("med-unite").value.trim() || "unité",
+    stock_maximal:   document.getElementById("med-stock-max").value
+      ? parseInt(document.getElementById("med-stock-max").value) : null,
+    description:     document.getElementById("med-description").value.trim(),
     categorie:       document.getElementById("med-categorie").value.trim(),
     prix:            parseFloat(document.getElementById("med-prix").value),
     quantite:        parseInt(document.getElementById("med-quantite").value),
