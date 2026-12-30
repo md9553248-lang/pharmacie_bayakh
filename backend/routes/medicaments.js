@@ -1,6 +1,7 @@
 const express = require("express");
 const { pool } = require("../config/database");
 const { requireRole } = require("../middlewares/auth");
+const { normalizeBarcode, classifyLot } = require("../utils/scanner");
 
 const router = express.Router();
 
@@ -56,7 +57,8 @@ router.get("/", async (req, res, next) => {
 
 router.get("/scan/:code", async (req, res, next) => {
   try {
-    const code = req.params.code;
+    const code = normalizeBarcode(req.params.code);
+    if (!code) throw httpError(400, "Code-barres requis");
     const [rows] = await pool.query(
       `SELECT m.*, c.nom AS categorie FROM medicaments m
        LEFT JOIN categories c ON c.id=m.categorie_id
@@ -72,22 +74,13 @@ router.get("/scan/:code", async (req, res, next) => {
        ORDER BY date_peremption ASC,id ASC`,
       [rows[0].id]
     );
-    const today = new Date();
-    const lotsExplicites = lots.map(lot => {
-      const expiration = lot.date_peremption
-        ? new Date(`${lot.date_peremption}T00:00:00`)
-        : null;
-      let statut = lot.statut;
-      if (Number(lot.quantite_restante) === 0) statut = "epuise";
-      else if (expiration && expiration < today) statut = "expire";
-      return {
+    const lotsExplicites = lots.map(lot =>
+      classifyLot({
         ...lot,
         quantite_initiale: Number(lot.quantite_initiale),
         quantite_restante: Number(lot.quantite_restante),
-        statut,
-        utilisable: statut === "actif" && expiration >= today,
-      };
-    });
+      })
+    );
     res.json({
       ...medicationAlias(rows[0]),
       reference: rows[0].dci || rows[0].nom_commercial,

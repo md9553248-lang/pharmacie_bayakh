@@ -60,7 +60,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 function declencherScanUnique(code, source) {
-  const nettoye = String(code || "").trim();
+  const nettoye = String(code || "").normalize("NFKC").trim().replace(/\s+/g, "");
   if (!nettoye || _scannerEnTraitement) return;
   const maintenant = Date.now();
   if (_dernierCodeScanne === nettoye && maintenant - _dernierScanAt < 1500) return;
@@ -75,7 +75,7 @@ function declencherScanUnique(code, source) {
 }
 
 function declencherScanAvecCallback(code, source, callback) {
-  const nettoye = String(code || "").trim();
+  const nettoye = String(code || "").normalize("NFKC").trim().replace(/\s+/g, "");
   if (!nettoye || _scannerEnTraitement) return;
   const maintenant = Date.now();
   if (_dernierCodeScanne === nettoye && maintenant - _dernierScanAt < 1500) return;
