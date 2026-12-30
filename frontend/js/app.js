@@ -6,6 +6,8 @@ const pages = {
   medicaments: { titre:"Médicaments",        charger: () => chargerMedicaments() },
   lots:        { titre:"Lots et péremptions", charger: chargerLots },
   sorties:     { titre:"Sorties de stock", charger: chargerSorties },
+  inventaires: { titre:"Inventaires physiques", charger: chargerInventaires },
+  alertes:     { titre:"Alertes", charger: chargerAlertes },
   entrees:     { titre:"Entrées de stock",   charger: chargerPageEntrees },
   ventes:      { titre:"Ventes",             charger: chargerPageVentes },
   historique:  { titre:"Historique",         charger: chargerHistorique },

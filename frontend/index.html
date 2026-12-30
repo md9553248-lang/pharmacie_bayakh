@@ -62,6 +62,9 @@
     <button class="nav-item" data-page="sorties" onclick="allerPage('sorties')">
       <span class="icon">📤</span> Sorties de stock
     </button>
+    <button class="nav-item" data-page="inventaires" onclick="allerPage('inventaires')">
+      <span class="icon">🧮</span> Inventaires
+    </button>
     <div class="nav-section">Ventes</div>
     <button class="nav-item" data-page="ventes" onclick="allerPage('ventes')">
       <span class="icon">🛒</span> Ventes
@@ -73,6 +76,9 @@
     </button>
     <button class="nav-item" data-page="bilan" onclick="allerPage('bilan')">
       <span class="icon">📈</span> Bilan mensuel
+    </button>
+    <button class="nav-item" data-page="alertes" onclick="allerPage('alertes')">
+      <span class="icon">🔔</span> Alertes intelligentes
     </button>
   </nav>
   <div class="sidebar-footer">Pharmacie Bayakh &copy; 2025</div>
@@ -258,6 +264,61 @@
             </thead>
             <tbody id="sorties-tbody">
               <tr><td colspan="7"><div class="empty-state"><p>Chargement…</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ INVENTAIRES ══ -->
+    <div class="page" id="page-inventaires">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🧮 Inventaires physiques</span>
+          <button class="btn btn-primary" onclick="demarrerInventaire()">＋ Démarrer un inventaire</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Numéro</th><th>Date début</th><th>Statut</th><th>Lignes</th><th>Écart absolu</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="inventaires-tbody">
+              <tr><td colspan="6"><div class="empty-state"><p>Chargement…</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ALERTES ══ -->
+    <div class="page" id="page-alertes">
+      <div class="card">
+        <div class="card-header">
+          <div class="filtres">
+            <select id="alertes-statut" onchange="chargerAlertes()">
+              <option value="">Tous les statuts</option>
+              <option value="ouverte">Ouverte</option>
+              <option value="traitee">Traitée</option>
+              <option value="ignoree">Ignorée</option>
+            </select>
+            <select id="alertes-type" onchange="chargerAlertes()">
+              <option value="">Tous les types</option>
+              <option value="stock_faible">Stock faible</option>
+              <option value="rupture">Rupture</option>
+              <option value="peremption_proche">Péremption proche</option>
+              <option value="produit_expire">Produit expiré</option>
+              <option value="lot_epuise">Lot épuisé</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="genererAlertes()">🔄 Générer les alertes</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Niveau</th><th>Type</th><th>Message</th><th>Médicament</th><th>Statut</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="alertes-tbody">
+              <tr><td colspan="6"><div class="empty-state"><p>Chargement…</p></div></td></tr>
             </tbody>
           </table>
         </div>
@@ -616,6 +677,43 @@
   </div>
 </div>
 
+<!-- ── Modale compte d'inventaire ── -->
+<div class="modal-overlay" id="modal-inventaire-compte">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Ajouter un comptage</h3>
+      <button class="btn-close" onclick="fermerModal('modal-inventaire-compte')">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="form-inventaire-compte" onsubmit="event.preventDefault(); enregistrerCompteInventaire()">
+        <input type="hidden" id="inventaire-id">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label for="inventaire-med">Médicament *</label>
+            <select id="inventaire-med" required></select>
+          </div>
+          <div class="form-group">
+            <label for="inventaire-lot">Lot (optionnel)</label>
+            <select id="inventaire-lot"><option value="">Stock global</option></select>
+          </div>
+          <div class="form-group">
+            <label for="inventaire-physique">Quantité physique *</label>
+            <input type="number" id="inventaire-physique" min="0" required>
+          </div>
+          <div class="form-group full">
+            <label for="inventaire-justification">Justification</label>
+            <textarea id="inventaire-justification" rows="2" placeholder="Expliquer toute différence"></textarea>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="fermerModal('modal-inventaire-compte')">Annuler</button>
+      <button class="btn btn-primary" onclick="enregistrerCompteInventaire()">Ajouter</button>
+    </div>
+  </div>
+</div>
+
 <!-- ── Modale vente (avec scanner) ── -->
 <div class="modal-overlay" id="modal-vente">
   <div class="modal">
@@ -726,6 +824,8 @@
 <script src="js/pages/medicaments.js"></script>
 <script src="js/pages/lots.js"></script>
 <script src="js/pages/sorties.js"></script>
+<script src="js/pages/inventaires.js"></script>
+<script src="js/pages/alertes.js"></script>
 <script src="js/pages/entrees.js"></script>
 <script src="js/pages/ventes.js"></script>
 <script src="js/pages/bilan.js"></script>

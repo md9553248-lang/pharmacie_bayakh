@@ -49,6 +49,23 @@ const api = {
   creerSortie: (d)          => req("POST", "/sorties", d),
   suppSortie:  (id)         => req("DELETE", `/sorties/${id}`),
 
+  // Inventaires
+  getInventaires: () => req("GET", "/inventaires"),
+  getInventaire: (id) => req("GET", `/inventaires/${id}`),
+  creerInventaire: (d) => req("POST", "/inventaires", d),
+  ajouterCompteInventaire: (id,d) => req("POST", `/inventaires/${id}/details`, d),
+  validerInventaire: (id,d) => req("POST", `/inventaires/${id}/valider`, d),
+
+  // Alertes
+  getAlertes: (statut, type) => {
+    const params = new URLSearchParams();
+    if (statut) params.set("statut", statut);
+    if (type) params.set("type", type);
+    return req("GET", `/alertes${params.size ? "?" + params : ""}`);
+  },
+  genererAlertes: () => req("POST", "/alertes/generer", {}),
+  traiterAlerte: (id, statut) => req("PATCH", `/alertes/${id}/traitement`, { statut }),
+
   // Dashboard
   getDashboard: ()           => req("GET", "/dashboard"),
   getBilan:     (mois,annee) => req("GET", `/dashboard/bilan?mois=${mois}&annee=${annee}`),
