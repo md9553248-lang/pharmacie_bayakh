@@ -30,6 +30,14 @@ async function chargerBilan(mois, annee) {
           <div class="bilan-val">${b.entrees?.nb_entrees || 0}</div>
           <div class="bilan-lbl">Entrées de stock</div>
         </div>
+        <div class="bilan-card">
+          <div class="bilan-val">${fcfa(b.coutProduitsVendus)}</div>
+          <div class="bilan-lbl">Coût des produits vendus</div>
+        </div>
+        <div class="bilan-card">
+          <div class="bilan-val">${b.tauxMarge?.toFixed(1) || "0.0"}%</div>
+          <div class="bilan-lbl">Taux de marge brute</div>
+        </div>
         <div class="bilan-card" style="background:${(b.beneficeEstime||0)>=0?'var(--vert-clair)':'var(--rouge-clair)'}">
           <div class="bilan-val" style="color:${(b.beneficeEstime||0)>=0?'var(--vert-sombre)':'var(--rouge)'}">
             ${fcfa(b.beneficeEstime)}

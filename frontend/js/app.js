@@ -8,6 +8,7 @@ const pages = {
   sorties:     { titre:"Sorties de stock", charger: chargerSorties },
   inventaires: { titre:"Inventaires physiques", charger: chargerInventaires },
   alertes:     { titre:"Alertes", charger: chargerAlertes },
+  rapports:    { titre:"Rapports", charger: chargerRapports },
   entrees:     { titre:"Entrées de stock",   charger: chargerPageEntrees },
   ventes:      { titre:"Ventes",             charger: chargerPageVentes },
   historique:  { titre:"Historique",         charger: chargerHistorique },

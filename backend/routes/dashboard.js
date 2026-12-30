@@ -1,5 +1,6 @@
 const express = require("express");
 const { pool } = require("../config/database");
+const { financialSummary } = require("../utils/report");
 
 const router = express.Router();
 
@@ -178,11 +179,10 @@ router.get("/bilan", async (req, res, next) => {
       "SELECT COALESCE(SUM(stock_global),0) AS stockActuel FROM medicaments WHERE actif=TRUE"
     );
 
-    const ca = Number(ventes.ca_total);
-    const cout = Number(coutVentes.cout);
+    const finance = financialSummary(ventes.ca_total, coutVentes.cout);
     res.json({
       ventes: {
-        ca_total: ca,
+        ca_total: finance.chiffreAffaires,
         nb_ventes: Number(ventes.nb_ventes),
         unites_vendues: Number(ventes.unites_vendues),
       },
@@ -192,8 +192,10 @@ router.get("/bilan", async (req, res, next) => {
       },
       topMedicaments,
       stockActuel: Number(stock.stockActuel),
-      coutProduitsVendus: cout,
-      beneficeEstime: ca - cout,
+      coutProduitsVendus: finance.coutVendu,
+      margeBrute: finance.margeBrute,
+      tauxMarge: finance.tauxMarge,
+      beneficeEstime: finance.margeBrute,
     });
   } catch (error) {
     next(error);

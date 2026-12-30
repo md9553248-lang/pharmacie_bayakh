@@ -66,6 +66,10 @@ const api = {
   genererAlertes: () => req("POST", "/alertes/generer", {}),
   traiterAlerte: (id, statut) => req("PATCH", `/alertes/${id}/traitement`, { statut }),
 
+  // Rapports
+  getRapports: (mois, annee) =>
+    req("GET", `/rapports${mois && annee ? `?mois=${mois}&annee=${annee}` : ""}`),
+
   // Dashboard
   getDashboard: ()           => req("GET", "/dashboard"),
   getBilan:     (mois,annee) => req("GET", `/dashboard/bilan?mois=${mois}&annee=${annee}`),
