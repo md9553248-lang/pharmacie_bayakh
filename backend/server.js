@@ -3,10 +3,14 @@ require("dotenv").config();
 const express = require("express");
 const helmet = require("helmet");
 const session = require("express-session");
-const rateLimit = require("express-rate-limit");
+const { rateLimit } = require("express-rate-limit");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const { verifyDatabaseConnection } = require("./config/database");
+const medicamentsRouter = require("./routes/medicaments");
+const entreesRouter = require("./routes/entrees");
+const ventesRouter = require("./routes/ventes");
+const dashboardRouter = require("./routes/dashboard");
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
@@ -41,6 +45,11 @@ app.use("/api", rateLimit({
   legacyHeaders: false,
 }));
 
+app.use("/api/medicaments", medicamentsRouter);
+app.use("/api/entrees", entreesRouter);
+app.use("/api/ventes", ventesRouter);
+app.use("/api/dashboard", dashboardRouter);
+
 app.get("/api/health", async (req, res, next) => {
   try {
     await verifyDatabaseConnection();
@@ -55,6 +64,9 @@ app.use((req, res) => {
 });
 
 app.use((error, req, res, next) => {
+  if (error && error.code === "ER_DUP_ENTRY") {
+    return res.status(409).json({ erreur: "Cette valeur existe déjà" });
+  }
   if (process.env.NODE_ENV !== "production") {
     console.error(error);
   }
