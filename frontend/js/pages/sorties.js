@@ -29,6 +29,8 @@ async function chargerSorties(mois, annee) {
 
 async function ouvrirAjoutSortie() {
   document.getElementById("form-sortie").reset();
+  document.getElementById("sortie-scan-info").innerHTML = "";
+  document.getElementById("sortie-code-scan").value = "";
   try {
     const medicaments = await api.getMedicaments();
     document.getElementById("sortie-med").innerHTML =
@@ -41,20 +43,52 @@ async function ouvrirAjoutSortie() {
   }
   document.getElementById("sortie-date").value =
     new Date().toISOString().slice(0,16);
+  document.getElementById("sortie-med").onchange = () => {
+    const medId = parseInt(document.getElementById("sortie-med").value);
+    if (medId) chargerLotsSortieDepuisMedicament(medId);
+  };
+  activerScannerUSB("sortie");
   ouvrirModal("modal-sortie");
+}
+
+async function lancerCameraSortie() {
+  const zone = document.getElementById("sortie-camera-zone");
+  const button = document.getElementById("btn-camera-sortie");
+  const select = document.getElementById("sortie-camera-select");
+  if (_scannerCameraActif) {
+    arreterScannerCamera();
+    zone.style.display = "none";
+    select.style.display = "none";
+    button.innerHTML = "📷 Caméra";
+    return;
+  }
+  select.style.display = "block";
+  await listerCamerasScanner("sortie-camera-select");
+  zone.style.display = "block";
+  button.innerHTML = "⏹ Arrêter la caméra";
+  demarrerScannerCamera("sortie-camera-reader", code => {
+    traiterCodeScan(code, "camera", "sortie");
+  }, select.value || null);
+  select.onchange = () => {
+    arreterScannerCamera();
+    demarrerScannerCamera("sortie-camera-reader", code => {
+      traiterCodeScan(code, "camera", "sortie");
+    }, select.value || null);
+  };
 }
 
 async function sauvegarderSortie() {
   const payload = {
     medicament_id: parseInt(document.getElementById("sortie-med").value),
+    lot_id: parseInt(document.getElementById("sortie-lot").value) || null,
     quantite: parseInt(document.getElementById("sortie-qte").value),
     motif: document.getElementById("sortie-motif").value,
     service_destinataire: document.getElementById("sortie-service").value.trim() || null,
     date_sortie: document.getElementById("sortie-date").value || null,
     observations: document.getElementById("sortie-observations").value.trim() || null,
   };
-  if (!payload.medicament_id || !payload.quantite || payload.quantite <= 0 || !payload.motif) {
-    toast("Sélectionnez un médicament, une quantité et un motif", "warning");
+  if (!payload.medicament_id || !payload.lot_id || !payload.quantite || payload.quantite <= 0 || !payload.motif) {
+    toast("Sélectionnez un médicament, un lot disponible, une quantité et un motif", "warning");
     return;
   }
   const button = document.getElementById("btn-sauvegarder-sortie");

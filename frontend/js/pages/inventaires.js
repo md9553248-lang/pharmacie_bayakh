@@ -43,6 +43,8 @@ async function ouvrirCompteInventaire(id) {
   document.getElementById("inventaire-id").value = id;
   document.getElementById("form-inventaire-compte").reset();
   document.getElementById("inventaire-id").value = id;
+  document.getElementById("inventaire-scan-info").innerHTML = "";
+  document.getElementById("inventaire-code-scan").value = "";
   const medicaments = await api.getMedicaments();
   document.getElementById("inventaire-med").innerHTML =
     `<option value="">— Choisir —</option>` +
@@ -54,7 +56,48 @@ async function ouvrirCompteInventaire(id) {
       `<option value="">Stock global</option>` +
       lots.map(l => `<option value="${l.id}">${l.numero_lot} — restant: ${l.quantite_restante}</option>`).join("");
   };
+  activerScannerUSB("inventaire");
   ouvrirModal("modal-inventaire-compte");
+}
+
+async function lancerCameraInventaire() {
+  const zone = document.getElementById("inventaire-camera-zone");
+  const button = document.getElementById("btn-camera-inventaire");
+  const select = document.getElementById("inventaire-camera-select");
+  if (_scannerCameraActif) {
+    arreterScannerCamera();
+    zone.style.display = "none";
+    select.style.display = "none";
+    button.innerHTML = "📷 Caméra";
+    return;
+  }
+  select.style.display = "block";
+  await listerCamerasScanner("inventaire-camera-select");
+  zone.style.display = "block";
+  button.innerHTML = "⏹ Arrêter la caméra";
+  demarrerScannerCamera("inventaire-camera-reader", code => {
+    traiterCodeScan(code, "camera", "inventaire");
+  }, select.value || null);
+  select.onchange = () => {
+    arreterScannerCamera();
+    demarrerScannerCamera("inventaire-camera-reader", code => {
+      traiterCodeScan(code, "camera", "inventaire");
+    }, select.value || null);
+  };
+}
+
+async function chargerLotsInventaireDepuisMedicament(medicamentId) {
+  const select = document.getElementById("inventaire-lot");
+  if (!select) return;
+  try {
+    const lots = await api.getLots(medicamentId);
+    select.innerHTML = `<option value="">Stock global</option>` +
+      lots.map(lot =>
+        `<option value="${lot.id}">${lot.numero_lot} — restant: ${lot.quantite_restante}</option>`
+      ).join("");
+  } catch (error) {
+    select.innerHTML = `<option value="">Stock global</option>`;
+  }
 }
 
 async function enregistrerCompteInventaire() {

@@ -78,7 +78,13 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
        ORDER BY date_peremption ASC,id ASC FOR UPDATE`,
       [medicamentId]
     );
-    const allocation = allocationFEFO(lots, quantite);
+    let lotsUtilisables = lots;
+    if (b.lot_id) {
+      const lotId = Number(b.lot_id);
+      if (!Number.isInteger(lotId) || lotId <= 0) throw httpError(400, "Lot invalide");
+      lotsUtilisables = lots.filter(lot => Number(lot.id) === lotId);
+    }
+    const allocation = allocationFEFO(lotsUtilisables, quantite);
     if (allocation.restant > 0) {
       throw httpError(409, "Aucun stock exploitable suffisamment récent");
     }

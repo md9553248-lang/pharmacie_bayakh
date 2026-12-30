@@ -435,9 +435,25 @@
   <div class="modal">
     <div class="modal-header">
       <h3 id="modal-med-titre">Ajouter un médicament</h3>
-      <button class="btn-close" onclick="fermerModal('modal-med')">×</button>
+      <button class="btn-close" onclick="fermerModal('modal-med'); desactiverScannerUSB(); arreterScannerCamera();">×</button>
     </div>
     <div class="modal-body">
+      <div class="scanner-zone">
+        <div class="scanner-zone-header">
+          <div class="scanner-zone-titre">💊 Scanner le médicament <span class="badge-usb">USB actif</span></div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-camera-med"
+            onclick="lancerCameraMedicament()">📷 Caméra</button>
+        </div>
+        <select id="med-camera-select" class="select-camera" style="display:none;margin-top:8px"></select>
+        <div class="camera-zone" id="med-camera-zone"><div id="med-camera-reader"></div></div>
+        <div class="scan-input-wrap" style="margin-top:8px">
+          <input type="text" id="med-code-scan" placeholder="Code-barres…"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();traiterCodeScan(this.value,'manuel','medicament')}">
+          <button type="button" class="btn btn-secondary btn-sm"
+            onclick="traiterCodeScan(document.getElementById('med-code-scan').value,'manuel','medicament')">Rechercher</button>
+        </div>
+        <div class="scan-info" id="med-scan-info"></div>
+      </div>
       <form id="form-med" onsubmit="event.preventDefault(); sauvegarderMed()">
         <input type="hidden" id="med-id">
         <div class="form-grid">
@@ -507,7 +523,7 @@
       </form>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-secondary" onclick="fermerModal('modal-med')">Annuler</button>
+      <button class="btn btn-secondary" onclick="fermerModal('modal-med'); desactiverScannerUSB(); arreterScannerCamera();">Annuler</button>
       <button class="btn btn-primary" id="btn-sauvegarder-med" onclick="sauvegarderMed()">Enregistrer</button>
     </div>
   </div>
@@ -570,14 +586,34 @@
   <div class="modal">
     <div class="modal-header">
       <h3>Nouvelle sortie de stock</h3>
-      <button class="btn-close" onclick="fermerModal('modal-sortie')">×</button>
+      <button class="btn-close" onclick="fermerModal('modal-sortie'); desactiverScannerUSB(); arreterScannerCamera();">×</button>
     </div>
     <div class="modal-body">
+      <div class="scanner-zone">
+        <div class="scanner-zone-header">
+          <div class="scanner-zone-titre">📤 Scanner pour une sortie <span class="badge-usb">USB actif</span></div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-camera-sortie"
+            onclick="lancerCameraSortie()">📷 Caméra</button>
+        </div>
+        <select id="sortie-camera-select" style="display:none;margin-top:8px"></select>
+        <div class="camera-zone" id="sortie-camera-zone"><div id="sortie-camera-reader"></div></div>
+        <div class="scan-input-wrap" style="margin-top:8px">
+          <input type="text" id="sortie-code-scan" placeholder="Code-barres…"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();traiterCodeScan(this.value,'manuel','sortie')}">
+          <button type="button" class="btn btn-secondary btn-sm"
+            onclick="traiterCodeScan(document.getElementById('sortie-code-scan').value,'manuel','sortie')">Rechercher</button>
+        </div>
+        <div class="scan-info" id="sortie-scan-info"></div>
+      </div>
       <form id="form-sortie" onsubmit="event.preventDefault(); sauvegarderSortie()">
         <div class="form-grid">
           <div class="form-group full">
             <label for="sortie-med">Médicament *</label>
             <select id="sortie-med" required></select>
+          </div>
+          <div class="form-group full">
+            <label for="sortie-lot">Lot disponible *</label>
+            <select id="sortie-lot" required><option value="">— Choisir un lot —</option></select>
           </div>
           <div class="form-group">
             <label for="sortie-qte">Quantité *</label>
@@ -611,7 +647,7 @@
       </form>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-secondary" onclick="fermerModal('modal-sortie')">Annuler</button>
+      <button class="btn btn-secondary" onclick="fermerModal('modal-sortie'); desactiverScannerUSB(); arreterScannerCamera();">Annuler</button>
       <button class="btn btn-primary" id="btn-sauvegarder-sortie" onclick="sauvegarderSortie()">Enregistrer</button>
     </div>
   </div>
@@ -639,6 +675,7 @@
           </div>
         </div>
 
+        <select id="entree-camera-select" style="display:none;margin-top:8px"></select>
         <!-- Caméra -->
         <div class="camera-zone" id="entree-camera-zone">
           <div id="entree-camera-reader"></div>
@@ -704,9 +741,25 @@
   <div class="modal">
     <div class="modal-header">
       <h3>Ajouter un comptage</h3>
-      <button class="btn-close" onclick="fermerModal('modal-inventaire-compte')">×</button>
+      <button class="btn-close" onclick="fermerModal('modal-inventaire-compte'); desactiverScannerUSB(); arreterScannerCamera();">×</button>
     </div>
     <div class="modal-body">
+      <div class="scanner-zone">
+        <div class="scanner-zone-header">
+          <div class="scanner-zone-titre">🧮 Scanner pour l'inventaire <span class="badge-usb">USB actif</span></div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-camera-inventaire"
+            onclick="lancerCameraInventaire()">📷 Caméra</button>
+        </div>
+        <select id="inventaire-camera-select" style="display:none;margin-top:8px"></select>
+        <div class="camera-zone" id="inventaire-camera-zone"><div id="inventaire-camera-reader"></div></div>
+        <div class="scan-input-wrap" style="margin-top:8px">
+          <input type="text" id="inventaire-code-scan" placeholder="Code-barres…"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();traiterCodeScan(this.value,'manuel','inventaire')}">
+          <button type="button" class="btn btn-secondary btn-sm"
+            onclick="traiterCodeScan(document.getElementById('inventaire-code-scan').value,'manuel','inventaire')">Rechercher</button>
+        </div>
+        <div class="scan-info" id="inventaire-scan-info"></div>
+      </div>
       <form id="form-inventaire-compte" onsubmit="event.preventDefault(); enregistrerCompteInventaire()">
         <input type="hidden" id="inventaire-id">
         <div class="form-grid">
@@ -730,7 +783,7 @@
       </form>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-secondary" onclick="fermerModal('modal-inventaire-compte')">Annuler</button>
+      <button class="btn btn-secondary" onclick="fermerModal('modal-inventaire-compte'); desactiverScannerUSB(); arreterScannerCamera();">Annuler</button>
       <button class="btn btn-primary" onclick="enregistrerCompteInventaire()">Ajouter</button>
     </div>
   </div>
@@ -758,6 +811,7 @@
           </div>
         </div>
 
+        <select id="vente-camera-select" style="display:none;margin-top:8px"></select>
         <!-- Caméra -->
         <div class="camera-zone" id="vente-camera-zone">
           <div id="vente-camera-reader"></div>

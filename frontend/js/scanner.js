@@ -5,6 +5,10 @@ let _scannerCameraActif   = false;
 let _html5QrCode          = null;
 let _callbackScan         = null;   // fonction appelée quand un code est détecté
 let _modeScanner          = null;   // "vente" ou "entree"
+let _scannerEnTraitement  = false;
+let _dernierCodeScanne    = "";
+let _dernierScanAt        = 0;
+let _cameraCourante       = null;
 
 // Buffer pour le scanner USB (frappe très rapide)
 let _bufferUSB  = "";
@@ -39,14 +43,10 @@ document.addEventListener("keydown", (e) => {
     const code = _bufferUSB.trim();
     _bufferUSB = "";
     clearTimeout(_timerUSB);
+    const frappeRapidement = _vitesseFrappe.length >= 3;
     _vitesseFrappe = [];
-
-    // Déclencher si un callback est enregistré et qu'on n'est pas dans un champ
-    if (_callbackScan && !dansChamp) {
-      _callbackScan(code, "usb");
-    } else if (_callbackScan && _vitesseFrappe.length >= 3) {
-      // Frappe ultra-rapide même dans un champ = scanner USB
-      _callbackScan(code, "usb");
+    if (_callbackScan && (!dansChamp || frappeRapidement)) {
+      declencherScanUnique(code, "usb");
     }
     return;
   }
@@ -59,10 +59,54 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+function declencherScanUnique(code, source) {
+  const nettoye = String(code || "").trim();
+  if (!nettoye || _scannerEnTraitement) return;
+  const maintenant = Date.now();
+  if (_dernierCodeScanne === nettoye && maintenant - _dernierScanAt < 1500) return;
+  _dernierCodeScanne = nettoye;
+  _dernierScanAt = maintenant;
+  _scannerEnTraitement = true;
+  try {
+    if (_callbackScan) _callbackScan(nettoye, source);
+  } finally {
+    setTimeout(() => { _scannerEnTraitement = false; }, 700);
+  }
+}
+
+function declencherScanAvecCallback(code, source, callback) {
+  const nettoye = String(code || "").trim();
+  if (!nettoye || _scannerEnTraitement) return;
+  const maintenant = Date.now();
+  if (_dernierCodeScanne === nettoye && maintenant - _dernierScanAt < 1500) return;
+  _dernierCodeScanne = nettoye;
+  _dernierScanAt = maintenant;
+  _scannerEnTraitement = true;
+  try {
+    if (callback) callback(nettoye, source);
+  } finally {
+    setTimeout(() => { _scannerEnTraitement = false; }, 700);
+  }
+}
+
 /* ────────────────────────────────────────────────────────────────────────
    SCANNER CAMÉRA via html5-qrcode
 ──────────────────────────────────────────────────────────────────────── */
-function demarrerScannerCamera(elementId, callback) {
+async function listerCamerasScanner(selectId) {
+  const select = document.getElementById(selectId);
+  if (!select || !window.Html5Qrcode) return;
+  try {
+    const cameras = await Html5Qrcode.getCameras();
+    select.innerHTML = `<option value="">Caméra par défaut</option>` +
+      cameras.map((camera, index) =>
+        `<option value="${camera.id}">${camera.label || "Caméra " + (index + 1)}</option>`
+      ).join("");
+  } catch (error) {
+    select.innerHTML = `<option value="">Caméra non disponible</option>`;
+  }
+}
+
+async function demarrerScannerCamera(elementId, callback, cameraId) {
   if (!window.Html5Qrcode) {
     toast("Bibliothèque scanner non chargée", "error");
     return;
@@ -88,14 +132,16 @@ function demarrerScannerCamera(elementId, callback) {
     ]
   };
 
+  const camera = cameraId ? { deviceId: { exact: cameraId } } : { facingMode: "environment" };
+  _cameraCourante = cameraId || null;
   _html5QrCode.start(
-    { facingMode: "environment" },   // caméra arrière sur mobile
+    camera,
     config,
     (decodedText) => {
       // Bip visuel
       flashScannerSuccess(elementId);
       arreterScannerCamera();
-      if (callback) callback(decodedText, "camera");
+      if (callback) declencherScanAvecCallback(decodedText, "camera", callback);
     },
     () => {}  // erreur de frame — ignorer
   ).catch(err => {
@@ -143,9 +189,24 @@ async function traiterCodeScan(code, source, mode) {
       remplirFormulaireVenteScan(med);
     } else if (mode === "entree") {
       remplirFormulaireEntreeScan(med);
+    } else if (mode === "sortie") {
+      remplirFormulaireSortieScan(med);
+    } else if (mode === "inventaire") {
+      remplirFormulaireInventaireScan(med);
+    } else if (mode === "medicament") {
+      remplirFormulaireMedicamentScan(med);
     }
 
     if (zoneInfo) {
+      const lotsHtml = med.lots_disponibles?.length
+        ? `<div style="margin-top:7px;font-size:.78rem">
+            ${med.lots_disponibles.map(lot =>
+              `<span style="display:inline-block;margin:3px 5px 0 0;padding:3px 6px;border-radius:5px;background:#fff">
+                Lot ${lot.numero_lot} · ${lot.quantite_restante} · ${lot.date_peremption || "sans date"}
+              </span>`
+            ).join("")}
+           </div>`
+        : `<div style="margin-top:7px;font-size:.78rem">Aucun lot disponible</div>`;
       zoneInfo.innerHTML = `
         <div style="background:var(--vert-clair);border-radius:8px;padding:10px 12px;display:flex;align-items:center;gap:10px">
           <span style="font-size:1.2rem">✅</span>
@@ -154,6 +215,7 @@ async function traiterCodeScan(code, source, mode) {
             <span style="color:var(--gris-texte);font-size:.8rem;display:block">
               Prix: ${med.prix} FCFA · Stock: ${med.quantite} · ${source === "usb" ? "Scanner USB" : "Caméra"}
             </span>
+            ${lotsHtml}
           </div>
         </div>`;
     }
@@ -238,6 +300,63 @@ function remplirFormulaireEntreeScan(med) {
   }
   // Focus sur quantité
   setTimeout(() => document.getElementById("entree-qte")?.focus(), 100);
+}
+
+function remplirFormulaireMedicamentScan(med) {
+  document.getElementById("med-id").value = med.id;
+  document.getElementById("med-nom").value = med.nom || "";
+  document.getElementById("med-dosage").value = med.dosage || "";
+  document.getElementById("med-categorie").value = med.categorie || "";
+  document.getElementById("med-dci").value = med.dci || "";
+  document.getElementById("med-forme").value = med.forme_pharmaceutique || "";
+  document.getElementById("med-unite").value = med.unite_gestion || "unité";
+  document.getElementById("med-prix").value = med.prix ?? "";
+  document.getElementById("med-quantite").value = med.quantite ?? "";
+  document.getElementById("med-seuil").value = med.seuil_alerte ?? 10;
+  document.getElementById("med-expiration").value = med.date_expiration || "";
+  document.getElementById("med-code-barres").value = med.code_barres || "";
+  document.getElementById("med-stock-max").value = med.stock_maximal || "";
+  document.getElementById("med-description").value = med.description || "";
+  document.getElementById("modal-med-titre").textContent = "Modifier le médicament";
+}
+
+function remplirFormulaireSortieScan(med) {
+  const select = document.getElementById("sortie-med");
+  if (select) {
+    const option = Array.from(select.options).find(o => parseInt(o.value) === med.id);
+    if (option) select.value = med.id;
+  }
+  chargerLotsSortieDepuisMedicament(med.id);
+  setTimeout(() => document.getElementById("sortie-qte")?.focus(), 100);
+}
+
+async function chargerLotsSortieDepuisMedicament(medicamentId) {
+  const select = document.getElementById("sortie-lot");
+  if (!select) return;
+  try {
+    const lots = await api.getLots(medicamentId);
+    const disponibles = lots.filter(lot =>
+      lot.quantite_restante > 0 &&
+      lot.statut === "actif" &&
+      lot.jours_avant_peremption !== null &&
+      lot.jours_avant_peremption >= 0
+    );
+    select.innerHTML = `<option value="">— Choisir un lot —</option>` +
+      disponibles.map(lot =>
+        `<option value="${lot.id}">${lot.numero_lot} — stock: ${lot.quantite_restante} — expire: ${lot.date_peremption}</option>`
+      ).join("");
+  } catch (error) {
+    select.innerHTML = `<option value="">Lots indisponibles</option>`;
+  }
+}
+
+function remplirFormulaireInventaireScan(med) {
+  const select = document.getElementById("inventaire-med");
+  if (select) select.value = med.id;
+  if (typeof chargerLotsInventaireDepuisMedicament === "function") {
+    chargerLotsInventaireDepuisMedicament(med.id);
+  }
+  setTimeout(() => document.getElementById("inventaire-physique")?.focus(), 100);
 }
 
 /* ────────────────────────────────────────────────────────────────────────

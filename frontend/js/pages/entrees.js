@@ -60,21 +60,33 @@ async function ouvrirAjoutEntree() {
 function lancerCameraEntree() {
   const zone = document.getElementById("entree-camera-zone");
   const btn  = document.getElementById("btn-camera-entree");
+  const select = document.getElementById("entree-camera-select");
 
   if (_scannerCameraActif) {
     arreterScannerCamera();
     zone.style.display = "none";
+    if (select) select.style.display = "none";
     btn.innerHTML = "📷 Scanner avec la caméra";
     return;
   }
 
+  if (select) select.style.display = "block";
+  if (select) listerCamerasScanner("entree-camera-select");
   zone.style.display = "block";
   btn.innerHTML = "⏹ Arrêter la caméra";
   demarrerScannerCamera("entree-camera-reader", (code) => {
     traiterCodeScan(code, "camera", "entree");
     zone.style.display = "none";
     btn.innerHTML = "📷 Scanner avec la caméra";
-  });
+  }, select?.value || null);
+  if (select) select.onchange = () => {
+    arreterScannerCamera();
+    demarrerScannerCamera("entree-camera-reader", code => {
+      traiterCodeScan(code, "camera", "entree");
+      zone.style.display = "none";
+      btn.innerHTML = "📷 Scanner avec la caméra";
+    }, select.value || null);
+  };
 }
 
 async function sauvegarderEntree() {

@@ -64,7 +64,35 @@ router.get("/scan/:code", async (req, res, next) => {
       [code]
     );
     if (!rows.length) throw httpError(404, "Médicament non trouvé");
-    res.json(medicationAlias(rows[0]));
+    const [lots] = await pool.query(
+      `SELECT id,numero_lot,quantite_initiale,quantite_restante,
+              date_peremption,statut
+       FROM lots
+       WHERE medicament_id=? AND quantite_restante>0
+       ORDER BY date_peremption ASC,id ASC`,
+      [rows[0].id]
+    );
+    const today = new Date();
+    const lotsExplicites = lots.map(lot => {
+      const expiration = lot.date_peremption
+        ? new Date(`${lot.date_peremption}T00:00:00`)
+        : null;
+      let statut = lot.statut;
+      if (Number(lot.quantite_restante) === 0) statut = "epuise";
+      else if (expiration && expiration < today) statut = "expire";
+      return {
+        ...lot,
+        quantite_initiale: Number(lot.quantite_initiale),
+        quantite_restante: Number(lot.quantite_restante),
+        statut,
+        utilisable: statut === "actif" && expiration >= today,
+      };
+    });
+    res.json({
+      ...medicationAlias(rows[0]),
+      reference: rows[0].dci || rows[0].nom_commercial,
+      lots_disponibles: lotsExplicites,
+    });
   } catch (error) {
     next(error);
   }

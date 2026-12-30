@@ -144,19 +144,31 @@ function afficherPanierVente() {
 function lancerCameraVente() {
   const zone = document.getElementById("vente-camera-zone");
   const button = document.getElementById("btn-camera-vente");
+  const select = document.getElementById("vente-camera-select");
   if (_scannerCameraActif) {
     arreterScannerCamera();
     zone.style.display = "none";
+    if (select) select.style.display = "none";
     button.innerHTML = "📷 Scanner avec la caméra";
     return;
   }
+  if (select) select.style.display = "block";
+  if (select) listerCamerasScanner("vente-camera-select");
   zone.style.display = "block";
   button.innerHTML = "⏹ Arrêter la caméra";
   demarrerScannerCamera("vente-camera-reader", code => {
     traiterCodeScan(code, "camera", "vente");
     zone.style.display = "none";
     button.innerHTML = "📷 Scanner avec la caméra";
-  });
+  }, select?.value || null);
+  if (select) select.onchange = () => {
+    arreterScannerCamera();
+    demarrerScannerCamera("vente-camera-reader", code => {
+      traiterCodeScan(code, "camera", "vente");
+      zone.style.display = "none";
+      button.innerHTML = "📷 Scanner avec la caméra";
+    }, select.value || null);
+  };
 }
 
 async function sauvegarderVente() {

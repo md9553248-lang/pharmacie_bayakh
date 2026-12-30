@@ -48,6 +48,9 @@ function ouvrirAjoutMed() {
   document.getElementById("form-med").reset();
   document.getElementById("modal-med-titre").textContent = "Ajouter un médicament";
   document.getElementById("med-id").value = "";
+  document.getElementById("med-scan-info").innerHTML = "";
+  document.getElementById("med-code-scan").value = "";
+  activerScannerUSB("medicament");
   ouvrirModal("modal-med");
 }
 
@@ -70,8 +73,39 @@ async function ouvrirModifMed(id) {
     document.getElementById("med-seuil").value       = m.seuil_alerte;
     document.getElementById("med-expiration").value  = m.date_expiration || "";
     document.getElementById("med-code-barres").value = m.code_barres || "";
+    document.getElementById("med-scan-info").innerHTML = "";
+    document.getElementById("med-code-scan").value = "";
+    activerScannerUSB("medicament");
     ouvrirModal("modal-med");
   } catch(e) { toast(e.message, "error"); }
+}
+
+async function lancerCameraMedicament() {
+  const zone = document.getElementById("med-camera-zone");
+  const button = document.getElementById("btn-camera-med");
+  const select = document.getElementById("med-camera-select");
+  if (_scannerCameraActif) {
+    arreterScannerCamera();
+    zone.style.display = "none";
+    select.style.display = "none";
+    button.innerHTML = "📷 Caméra";
+    return;
+  }
+  select.style.display = "block";
+  await listerCamerasScanner("med-camera-select");
+  zone.style.display = "block";
+  button.innerHTML = "⏹ Arrêter la caméra";
+  const cameraId = select.value || null;
+  demarrerScannerCamera("med-camera-reader", code => {
+    traiterCodeScan(code, "camera", "medicament");
+  }, cameraId);
+  select.onchange = async () => {
+    arreterScannerCamera();
+    const id = select.value || null;
+    demarrerScannerCamera("med-camera-reader", code => {
+      traiterCodeScan(code, "camera", "medicament");
+    }, id);
+  };
 }
 
 async function sauvegarderMed() {
