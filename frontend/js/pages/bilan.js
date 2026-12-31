@@ -63,7 +63,7 @@ async function chargerBilan(mois, annee) {
                       return `
                         <tr>
                           <td><strong>#${i+1}</strong></td>
-                          <td>${m.nom_medicament}</td>
+                          <td>${echapper(m.nom_medicament)}</td>
                           <td>${m.total_vendu}</td>
                           <td class="fw-700 text-vert">${fcfa(m.ca)}</td>
                           <td>
@@ -95,7 +95,7 @@ async function chargerBilan(mois, annee) {
       </div>`;
 
   } catch(e) {
-    container.innerHTML = `<div class="empty-state"><p class="text-rouge">Erreur: ${e.message}</p></div>`;
+    container.innerHTML = `<div class="empty-state"><p class="text-rouge">Erreur: ${echapper(e.message)}</p></div>`;
     toast(e.message, "error");
   }
 }

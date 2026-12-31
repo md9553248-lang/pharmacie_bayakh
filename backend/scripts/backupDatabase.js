@@ -16,17 +16,17 @@ const args = [
 if (process.env.DB_PASSWORD) args.push(`--password=${process.env.DB_PASSWORD}`);
 args.push("--routines", "--events", "--triggers", process.env.DB_NAME || "pharmacie_bayakh");
 
-const output = fs.createWriteStream(file, { flags: "wx" });
+const output = fs.openSync(file, "wx");
 const processDump = spawn("mysqldump", args, { stdio: ["ignore", output, "pipe"] });
 
 processDump.stderr.on("data", data => process.stderr.write(data));
 processDump.on("error", error => {
-  output.close();
+  fs.closeSync(output);
   console.error("mysqldump indisponible:", error.message);
   process.exit(1);
 });
 processDump.on("close", code => {
-  output.close();
+  fs.closeSync(output);
   if (code === 0) {
     console.log(file);
   } else {

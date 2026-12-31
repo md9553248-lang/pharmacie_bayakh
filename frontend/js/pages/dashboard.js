@@ -29,7 +29,7 @@ async function chargerDashboard() {
         <div class="alerte-card rouge">
           <div class="alerte-icon">⛔</div>
           <div class="alerte-body">
-            <h4>${m.nom} ${m.dosage} — EXPIRÉ</h4>
+            <h4>${echapper(m.nom)} ${echapper(m.dosage)} — EXPIRÉ</h4>
             <p>Expiré le ${dateLocale(m.date_expiration)} · Stock: ${m.quantite} unités</p>
           </div>
         </div>`;
@@ -41,7 +41,7 @@ async function chargerDashboard() {
         <div class="alerte-card jaune">
           <div class="alerte-icon">⚠️</div>
           <div class="alerte-body">
-            <h4>${m.nom} ${m.dosage} — Expire bientôt</h4>
+            <h4>${echapper(m.nom)} ${echapper(m.dosage)} — Expire bientôt</h4>
             <p>Dans ${j} jours (${dateLocale(m.date_expiration)}) · Stock: ${m.quantite} unités</p>
           </div>
         </div>`;
@@ -52,7 +52,7 @@ async function chargerDashboard() {
         <div class="alerte-card rouge">
           <div class="alerte-icon">📉</div>
           <div class="alerte-body">
-            <h4>${m.nom} ${m.dosage} — Stock faible</h4>
+            <h4>${echapper(m.nom)} ${echapper(m.dosage)} — Stock faible</h4>
             <p>${m.quantite} unités restantes (seuil: ${m.seuil_alerte})</p>
           </div>
         </div>`;
@@ -78,8 +78,8 @@ async function chargerDashboard() {
             <tbody>
               ${d.dernieresVentes.map(v => `
                 <tr>
-                  <td><strong>${v.nom_medicament}</strong></td>
-                  <td>${v.nom_client || '<span class="text-gris">—</span>'}</td>
+                  <td><strong>${echapper(v.nom_medicament)}</strong></td>
+                  <td>${v.nom_client ? echapper(v.nom_client) : '<span class="text-gris">—</span>'}</td>
                   <td>${v.quantite}</td>
                   <td class="fw-700 text-vert">${fcfa(v.total)}</td>
                   <td class="text-gris">${dateHeureLocale(v.date_vente)}</td>
@@ -103,8 +103,8 @@ async function chargerDashboard() {
             <tbody>
               ${d.dernieresEntrees.map(e => `
                 <tr>
-                  <td><strong>${e.medicament_nom}</strong></td>
-                  <td>${e.fournisseur || '<span class="text-gris">—</span>'}</td>
+                  <td><strong>${echapper(e.medicament_nom)}</strong></td>
+                  <td>${e.fournisseur ? echapper(e.fournisseur) : '<span class="text-gris">—</span>'}</td>
                   <td class="fw-700">${e.quantite}</td>
                   <td class="text-gris">${dateHeureLocale(e.date_entree)}</td>
                 </tr>`).join("")}

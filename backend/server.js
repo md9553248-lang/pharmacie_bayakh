@@ -25,6 +25,7 @@ const app = express();
 const port = Number(process.env.PORT || 3001);
 
 app.disable("x-powered-by");
+if (process.env.TRUST_PROXY === "1") app.set("trust proxy", 1);
 app.use(helmet());
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
@@ -51,7 +52,8 @@ const sessionStore = new MySQLSessionStore(pool);
 
 app.use(session({
   name: "pharmacie.sid",
-  secret: process.env.SESSION_SECRET || "development-only-change-me",
+  // Sans secret configuré (développement), un secret aléatoire est généré à chaque démarrage.
+  secret: process.env.SESSION_SECRET || require("crypto").randomBytes(32).toString("hex"),
   resave: false,
   saveUninitialized: false,
   cookie: {
@@ -91,7 +93,7 @@ app.use("/api/lots", requireAuth, lotsRouter);
 app.use("/api/sorties", requireAuth, sortiesRouter);
 app.use("/api/inventaires", requireAuth, inventairesRouter);
 app.use("/api/alertes", requireAuth, alertesRouter);
-app.use("/api/rapports", requireAuth, rapportsRouter);
+app.use("/api/rapports", requireAuth, requireRole("ADMINISTRATEUR", "PHARMACIEN"), rapportsRouter);
 
 app.get("/api/health", async (req, res, next) => {
   try {

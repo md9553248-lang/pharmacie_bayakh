@@ -13,12 +13,12 @@ async function chargerEntrees(mois, annee) {
     }
     tbody.innerHTML = entrees.map(e => `
       <tr>
-        <td><strong>${e.medicament_nom}</strong><br>
-          <span class="text-gris" style="font-size:.78rem">${e.dosage||""}</span></td>
+        <td><strong>${echapper(e.medicament_nom)}</strong><br>
+          <span class="text-gris" style="font-size:.78rem">${echapper(e.dosage)}</span></td>
         <td class="fw-700">${e.quantite}</td>
         <td>${e.prix_achat ? fcfa(e.prix_achat) : "—"}</td>
-        <td>${e.fournisseur || '<span class="text-gris">—</span>'}</td>
-        <td>${e.notes || '<span class="text-gris">—</span>'}</td>
+        <td>${e.fournisseur ? echapper(e.fournisseur) : '<span class="text-gris">—</span>'}</td>
+        <td>${e.notes ? echapper(e.notes) : '<span class="text-gris">—</span>'}</td>
         <td>${dateHeureLocale(e.date_entree)}</td>
         <td>
           <button class="btn btn-secondary btn-sm" title="Imprimer"
@@ -28,7 +28,7 @@ async function chargerEntrees(mois, annee) {
         </td>
       </tr>`).join("");
   } catch(e) {
-    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><p class="text-rouge">Erreur: ${e.message}</p></div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><p class="text-rouge">Erreur: ${echapper(e.message)}</p></div></td></tr>`;
     toast(e.message, "error");
   }
 }
@@ -39,7 +39,7 @@ async function remplirSelectMedsEntree() {
     const sel  = document.getElementById("entree-med");
     sel.innerHTML = `<option value="">— Choisir ou scanner —</option>` +
       meds.map(m =>
-        `<option value="${m.id}">${m.nom} (${m.dosage}) — stock: ${m.quantite}</option>`
+        `<option value="${m.id}">${echapper(m.nom)} (${echapper(m.dosage)}) — stock: ${m.quantite}</option>`
       ).join("");
   } catch(e) { toast("Impossible de charger les médicaments", "error"); }
 }
@@ -97,10 +97,17 @@ async function sauvegarderEntree() {
     fournisseur:   document.getElementById("entree-fourn").value.trim() || null,
     date_entree:   document.getElementById("entree-date").value || null,
     notes:         document.getElementById("entree-notes").value.trim() || null,
+    numero_lot:      document.getElementById("entree-lot").value.trim(),
+    date_peremption: document.getElementById("entree-peremption").value,
   };
 
   if (!payload.medicament_id || !payload.quantite || payload.quantite <= 0) {
     toast("Sélectionnez un médicament et une quantité valide", "warning");
+    return;
+  }
+
+  if (!payload.numero_lot || !payload.date_peremption) {
+    toast("Indiquez le numéro de lot et la date de péremption", "warning");
     return;
   }
 
@@ -141,8 +148,8 @@ async function imprimerEntree(id) {
     const entree = result.entree;
     const lignes = result.details.map(detail =>
       `<tr>
-        <td>${detail.medicament_nom} ${detail.dosage || ""}</td>
-        <td>${detail.numero_lot}</td>
+        <td>${echapper(detail.medicament_nom)} ${echapper(detail.dosage)}</td>
+        <td>${echapper(detail.numero_lot)}</td>
         <td>${detail.quantite}</td>
         <td>${fcfa(detail.prix_achat_unitaire)}</td>
         <td>${fcfa(detail.quantite * detail.prix_achat_unitaire)}</td>
@@ -158,12 +165,12 @@ async function imprimerEntree(id) {
         th{background:#f4f6f8}.meta{display:flex;justify-content:space-between}
         @media print{button{display:none}}
       </style></head><body>
-      <h1>Bon de réception — ${entree.numero_reception}</h1>
-      <div class="meta"><span>Fournisseur: ${entree.fournisseur || "—"}</span>
+      <h1>Bon de réception — ${echapper(entree.numero_reception)}</h1>
+      <div class="meta"><span>Fournisseur: ${entree.fournisseur ? echapper(entree.fournisseur) : "—"}</span>
       <span>Date: ${dateHeureLocale(entree.date_reception)}</span></div>
       <table><thead><tr><th>Médicament</th><th>Lot</th><th>Qté</th>
       <th>Prix</th><th>Total</th></tr></thead><tbody>${lignes}</tbody></table>
-      <p>Observations: ${entree.observations || "—"}</p>
+      <p>Observations: ${entree.observations ? echapper(entree.observations) : "—"}</p>
       <button onclick="window.print()">Imprimer</button>
       </body></html>`);
     fenetre.document.close();

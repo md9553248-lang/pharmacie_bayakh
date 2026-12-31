@@ -7,7 +7,7 @@ Application professionnelle de gestion de stock pharmaceutique pour une pharmaci
 - Frontend : HTML5, CSS3 et JavaScript vanilla
 - Backend : Node.js et Express
 - Base de données : MySQL
-- Authentification prévue : sessions sécurisées et bcrypt
+- Authentification : sessions sécurisées et bcrypt
 
 ## Installation
 
@@ -96,3 +96,11 @@ Installer les dépendances d'export si nécessaire :
 ```bash
 npm install exceljs pdfkit
 ```
+
+## Stock et production
+
+- Le stock ne change que par les entrées, sorties, ventes, lots et inventaires.
+- Vérifier les anciennes données : `mysql pharmacie_bayakh < database/verification_stock.sql`
+- Adresse de l'API : définir `window.PHARMACIE_API_URL` avant le chargement de `js/api.js`.
+- Derrière un proxy HTTPS : `TRUST_PROXY=1`.
+- Tests d'intégration (base de test uniquement) : `INTEGRATION=1 npm test`

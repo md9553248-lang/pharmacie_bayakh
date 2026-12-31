@@ -15,8 +15,8 @@ function errorStatus(status, message) {
 router.get("/", async (req, res, next) => {
   try {
     let sql = `
-      SELECT v.id,v.date_vente,v.nom_client,v.montant_total AS total,
-             vd.quantite,vd.prix_unitaire,m.nom_commercial AS nom_medicament,
+      SELECT v.id,v.date_vente,v.nom_client,
+             vd.quantite,vd.prix_unitaire,vd.total_ligne AS total,m.nom_commercial AS nom_medicament,
              m.dosage
       FROM ventes v
       JOIN vente_details vd ON vd.vente_id=v.id
@@ -87,16 +87,11 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
     for (const article of articles) {
       const medicamentId = Number(article.medicamentId);
       const quantite = Number(article.quantite);
-      const prixUnitaire = Number(article.prixUnitaire);
       if (!Number.isInteger(medicamentId) || medicamentId <= 0 ||
           !Number.isInteger(quantite) || quantite <= 0) {
         throw errorStatus(400, "Article ou quantité invalide");
       }
-      if (!Number.isFinite(prixUnitaire) || prixUnitaire < 0) {
-        throw errorStatus(400, "Prix unitaire invalide");
-      }
-      normalized.push({ medicamentId, quantite, prixUnitaire });
-      total += quantite * prixUnitaire;
+      normalized.push({ medicamentId, quantite });
     }
 
     const [vente] = await connection.execute(
@@ -106,7 +101,7 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
       [
         `VEN-${Date.now()}`,
         b.nom_client || null,
-        total,
+        0,
         req.session?.user?.id || null,
         dateVente,
       ]
@@ -119,6 +114,9 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
       );
       if (!medicaments.length) throw errorStatus(404, "Médicament non trouvé");
       const medicament = medicaments[0];
+      // Le prix vient toujours de la base, jamais du navigateur.
+      article.prixUnitaire = Number(medicament.prix_vente);
+      total += article.quantite * article.prixUnitaire;
       if (Number(medicament.stock_global) < article.quantite) {
         throw errorStatus(409, `Stock insuffisant pour ${medicament.nom_commercial}`);
       }
@@ -127,7 +125,7 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
         `SELECT * FROM lots
          WHERE medicament_id=? AND quantite_restante>0
            AND statut IN ('actif','epuise')
-           AND date_peremption>CURDATE()
+           AND date_peremption>=CURDATE()
          ORDER BY date_peremption ASC,id ASC FOR UPDATE`,
         [article.medicamentId]
       );
@@ -154,8 +152,8 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
         );
         await connection.execute(
           `UPDATE lots SET quantite_restante=quantite_restante-?,
-           statut=IF(quantite_restante-? <= 0,'epuise','actif') WHERE id=?`,
-          [item.prise, item.prise, item.lot.id]
+           statut=CASE WHEN quantite_restante=0 AND statut<>'bloque' THEN 'epuise' ELSE statut END WHERE id=?`,
+          [item.prise, item.lot.id]
         );
         await connection.execute(
           `INSERT INTO mouvements_stock
@@ -176,6 +174,7 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
         [article.quantite, article.medicamentId]
       );
     }
+    await connection.execute("UPDATE ventes SET montant_total=? WHERE id=?", [total, vente.insertId]);
     await connection.commit();
     res.status(201).json({
       id: vente.insertId,
@@ -198,7 +197,7 @@ router.delete("/:id", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, r
   try {
     await connection.beginTransaction();
     const [ventes] = await connection.execute(
-      "SELECT * FROM ventes WHERE id=? LIMIT 1",
+      "SELECT * FROM ventes WHERE id=? LIMIT 1 FOR UPDATE",
       [req.params.id]
     );
     if (!ventes.length) throw errorStatus(404, "Vente non trouvée");
@@ -210,9 +209,12 @@ router.delete("/:id", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, r
     );
     for (const detail of details) {
       await connection.execute(
-        `UPDATE lots SET quantite_restante=quantite_restante+?,
-         statut='actif' WHERE id=?`,
-        [detail.quantite, detail.lot_id]
+        `UPDATE lots SET quantite_initiale=GREATEST(quantite_initiale,quantite_restante+?),
+         quantite_restante=quantite_restante+?,
+         statut=CASE WHEN statut='bloque' THEN 'bloque'
+                     WHEN date_peremption<CURDATE() THEN 'expire' ELSE 'actif' END
+         WHERE id=?`,
+        [detail.quantite, detail.quantite, detail.lot_id]
       );
       await connection.execute(
         "UPDATE medicaments SET stock_global=stock_global+? WHERE id=?",
@@ -220,9 +222,10 @@ router.delete("/:id", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, r
       );
       await connection.execute(
         `INSERT INTO mouvements_stock
-         (medicament_id,lot_id,type_mouvement,quantite,reference_type,reference_id,motif)
-         VALUES (?, ?, 'annulation', ?, 'vente', ?, 'Annulation de vente')`,
-        [detail.medicament_id, detail.lot_id, detail.quantite, req.params.id]
+         (medicament_id,lot_id,type_mouvement,quantite,reference_type,reference_id,motif,agent_id)
+         VALUES (?, ?, 'annulation', ?, 'vente', ?, 'Annulation de vente', ?)`,
+        [detail.medicament_id, detail.lot_id, detail.quantite, req.params.id,
+          req.session?.user?.id || null]
       );
     }
     await connection.execute("UPDATE ventes SET statut='annulee' WHERE id=?", [req.params.id]);

@@ -15,12 +15,12 @@ async function chargerLots() {
       else if (lot.statut === "expire") classe = "badge-rouge";
       else if (lot.jours_avant_peremption <= 90) classe = "badge-jaune";
       return `<tr>
-        <td><strong>${lot.medicament}</strong><br><span class="text-gris">${lot.dosage || ""}</span></td>
-        <td><code>${lot.numero_lot}</code></td>
+        <td><strong>${echapper(lot.medicament)}</strong><br><span class="text-gris">${echapper(lot.dosage)}</span></td>
+        <td><code>${echapper(lot.numero_lot)}</code></td>
         <td>${lot.quantite_initiale}</td>
         <td class="fw-700">${lot.quantite_restante}</td>
         <td>${dateLocale(lot.date_peremption)}</td>
-        <td>${lot.fournisseur || "—"}</td>
+        <td>${lot.fournisseur ? echapper(lot.fournisseur) : "—"}</td>
         <td><span class="badge ${classe}">${lot.statut}</span></td>
         <td>
           <button class="btn btn-secondary btn-sm" onclick="consulterLot(${lot.id})">Détails</button>
@@ -29,7 +29,7 @@ async function chargerLots() {
     }).join("");
   } catch (error) {
     tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state">
-      <p class="text-rouge">Erreur: ${error.message}</p>
+      <p class="text-rouge">Erreur: ${echapper(error.message)}</p>
     </div></td></tr>`;
   }
 }
@@ -40,7 +40,7 @@ async function ouvrirAjoutLot() {
     const medicaments = await api.getMedicaments();
     document.getElementById("lot-medicament").innerHTML =
       `<option value="">— Choisir —</option>` +
-      medicaments.map(m => `<option value="${m.id}">${m.nom} (${m.dosage})</option>`).join("");
+      medicaments.map(m => `<option value="${m.id}">${echapper(m.nom)} (${echapper(m.dosage)})</option>`).join("");
   } catch (error) {
     toast("Impossible de charger les médicaments", "error");
   }

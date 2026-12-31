@@ -15,8 +15,8 @@ async function chargerAlertes() {
       <tr>
         <td><span class="badge ${a.niveau === "critical" ? "badge-rouge" : a.niveau === "warning" ? "badge-jaune" : "badge-bleu"}">${a.niveau}</span></td>
         <td>${a.type_alerte.replaceAll("_", " ")}</td>
-        <td>${a.message}</td>
-        <td>${a.medicament_nom || "—"}${a.numero_lot ? ` — lot ${a.numero_lot}` : ""}</td>
+        <td>${echapper(a.message)}</td>
+        <td>${echapper(a.medicament_nom || "—")}${a.numero_lot ? ` — lot ${echapper(a.numero_lot)}` : ""}</td>
         <td>${a.statut}</td>
         <td>
           ${a.statut === "ouverte"

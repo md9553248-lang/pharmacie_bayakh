@@ -19,14 +19,15 @@ async function chargerVentes(mois, annee) {
       return;
     }
     const total = ventes.reduce((s, vente) => s + Number(vente.total || 0), 0);
+    const nombre = new Set(ventes.map(vente => vente.id)).size;
     document.getElementById("ventes-nb-periode").textContent =
-      `${ventes.length} vente${ventes.length > 1 ? "s" : ""}`;
+      `${nombre} vente${nombre > 1 ? "s" : ""}`;
     document.getElementById("ventes-total-periode").textContent = fcfa(total);
     tbody.innerHTML = ventes.map(v => `
       <tr>
-        <td><strong>${v.nom_medicament}</strong><br>
-          <span class="text-gris" style="font-size:.78rem">${v.dosage || ""}</span></td>
-        <td>${v.nom_client || '<span class="text-gris">—</span>'}</td>
+        <td><strong>${echapper(v.nom_medicament)}</strong><br>
+          <span class="text-gris" style="font-size:.78rem">${echapper(v.dosage)}</span></td>
+        <td>${v.nom_client ? echapper(v.nom_client) : '<span class="text-gris">—</span>'}</td>
         <td>${v.quantite}</td>
         <td>${fcfa(v.prix_unitaire)}</td>
         <td class="fw-700 text-vert">${fcfa(v.total)}</td>
@@ -40,7 +41,7 @@ async function chargerVentes(mois, annee) {
       </tr>`).join("");
   } catch (error) {
     tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">
-      <p class="text-rouge">Erreur: ${error.message}</p>
+      <p class="text-rouge">Erreur: ${echapper(error.message)}</p>
     </div></td></tr>`;
     toast(error.message, "error");
   }
@@ -53,7 +54,7 @@ async function remplirSelectMedsVente() {
     select.innerHTML = `<option value="">— Choisir ou scanner —</option>` +
       medicaments.map(m =>
         `<option value="${m.id}" data-prix="${m.prix}" data-stock="${m.quantite}">
-          ${m.nom} (${m.dosage}) — stock: ${m.quantite}
+          ${echapper(m.nom)} (${echapper(m.dosage)}) — stock: ${m.quantite}
         </option>`
       ).join("");
   } catch (error) {
@@ -128,7 +129,7 @@ function afficherPanierVente() {
   } else {
     tbody.innerHTML = panier.map((article, index) => `
       <tr>
-        <td><strong>${article.nom}</strong></td>
+        <td><strong>${echapper(article.nom)}</strong></td>
         <td>${article.quantite}</td>
         <td>${fcfa(article.prix)}</td>
         <td class="fw-700 text-vert">${fcfa(article.quantite * article.prix)}</td>
@@ -212,15 +213,16 @@ async function annulerVente(id) {
   } catch (error) {
     toast(error.message, "error");
   }
+}
 
-  async function imprimerVente(id) {
+async function imprimerVente(id) {
     try {
       const result = await api.getVente(id);
       const vente = result.vente;
       const lignes = result.details.map(detail =>
         `<tr>
-          <td>${detail.nom_medicament} ${detail.dosage || ""}</td>
-          <td>${detail.numero_lot}</td>
+          <td>${echapper(detail.nom_medicament)} ${echapper(detail.dosage)}</td>
+          <td>${echapper(detail.numero_lot)}</td>
           <td>${detail.quantite}</td>
           <td>${fcfa(detail.prix_unitaire)}</td>
           <td>${fcfa(detail.total_ligne)}</td>
@@ -237,8 +239,8 @@ async function annulerVente(id) {
           .total{text-align:right;font-size:18px;font-weight:700;margin-top:16px}
           @media print{button{display:none}}
         </style></head><body>
-        <h1>Reçu de vente — ${vente.numero_vente}</h1>
-        <div class="meta"><span>Client: ${vente.nom_client || "—"}</span>
+        <h1>Reçu de vente — ${echapper(vente.numero_vente)}</h1>
+        <div class="meta"><span>Client: ${vente.nom_client ? echapper(vente.nom_client) : "—"}</span>
         <span>Date: ${dateHeureLocale(vente.date_vente)}</span></div>
         <table><thead><tr><th>Médicament</th><th>Lot</th><th>Qté</th>
         <th>Prix</th><th>Total</th></tr></thead><tbody>${lignes}</tbody></table>
@@ -250,4 +252,3 @@ async function annulerVente(id) {
       toast(error.message, "error");
     }
   }
-}

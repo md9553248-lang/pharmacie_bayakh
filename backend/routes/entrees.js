@@ -1,8 +1,10 @@
 const express = require("express");
 const { pool } = require("../config/database");
 const { requireRole } = require("../middlewares/auth");
+const { validateDateIso } = require("../utils/reportPeriod");
 
 const router = express.Router();
+
 
 function errorStatus(status, message) {
   const error = new Error(message);
@@ -85,13 +87,20 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
       throw errorStatus(400, "Médicament et quantité valide obligatoires");
     }
 
+    const numeroLot = String(b.numero_lot || "").trim();
+    const datePeremption = String(b.date_peremption || "");
+    if (!numeroLot) throw errorStatus(400, "Numéro de lot obligatoire");
+    if (!validateDateIso(datePeremption)) throw errorStatus(400, "Date de péremption obligatoire");
+    if (datePeremption < new Date().toISOString().slice(0, 10)) {
+      throw errorStatus(400, "Impossible de réceptionner un lot déjà périmé");
+    }
+
     await connection.beginTransaction();
     const [medicaments] = await connection.execute(
-      "SELECT * FROM medicaments WHERE id=? AND actif=TRUE LIMIT 1",
+      "SELECT id FROM medicaments WHERE id=? AND actif=TRUE LIMIT 1 FOR UPDATE",
       [medicamentId]
     );
     if (!medicaments.length) throw errorStatus(404, "Médicament non trouvé");
-    const medicament = medicaments[0];
 
     let fournisseurId = null;
     if (b.fournisseur_id) {
@@ -108,9 +117,7 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
 
     const dateReception = b.date_entree ? new Date(b.date_entree) : new Date();
     if (Number.isNaN(dateReception.getTime())) throw errorStatus(400, "Date d'entrée invalide");
-    const datePeremption = b.date_peremption || medicament.date_expiration_approximative || "2099-12-31";
     const numeroReception = `REC-${Date.now()}`;
-    const numeroLot = b.numero_lot?.trim() || `LOT-AUTO-${Date.now()}`;
     const prixAchat = Number(b.prix_achat || 0);
     if (!Number.isFinite(prixAchat) || prixAchat < 0) throw errorStatus(400, "Prix d'achat invalide");
 
@@ -128,28 +135,40 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
       ]
     );
 
-    const [lot] = await connection.execute(
-      `INSERT INTO lots
-       (medicament_id,fournisseur_id,numero_lot,quantite_initiale,quantite_restante,
-        date_peremption,prix_achat,date_reception,statut)
-       VALUES (?,?,?,?,?,?,?,?, 'actif')`,
-      [
-        medicamentId,
-        fournisseurId,
-        numeroLot,
-        quantite,
-        quantite,
-        datePeremption,
-        prixAchat,
-        dateReception,
-      ]
+    // Une nouvelle livraison d'un lot existant complète ce lot.
+    const [existants] = await connection.execute(
+      "SELECT id,date_peremption FROM lots WHERE medicament_id=? AND numero_lot=? FOR UPDATE",
+      [medicamentId, numeroLot]
     );
+    let lotId;
+    if (existants.length) {
+      if (existants[0].date_peremption !== datePeremption) {
+        throw errorStatus(409, "Ce numéro de lot existe avec une autre date de péremption");
+      }
+      lotId = existants[0].id;
+      await connection.execute(
+        `UPDATE lots SET quantite_initiale=quantite_initiale+?,
+         quantite_restante=quantite_restante+?,
+         statut=IF(statut='bloque','bloque','actif') WHERE id=?`,
+        [quantite, quantite, lotId]
+      );
+    } else {
+      const [lot] = await connection.execute(
+        `INSERT INTO lots
+         (medicament_id,fournisseur_id,numero_lot,quantite_initiale,quantite_restante,
+          date_peremption,prix_achat,date_reception,statut)
+         VALUES (?,?,?,?,?,?,?,?, 'actif')`,
+        [medicamentId, fournisseurId, numeroLot, quantite, quantite,
+          datePeremption, prixAchat, dateReception]
+      );
+      lotId = lot.insertId;
+    }
 
     await connection.execute(
       `INSERT INTO entree_details
        (entree_id,medicament_id,lot_id,quantite,prix_achat_unitaire)
        VALUES (?,?,?,?,?)`,
-      [entree.insertId, medicamentId, lot.insertId, quantite, prixAchat]
+      [entree.insertId, medicamentId, lotId, quantite, prixAchat]
     );
 
     await connection.execute(
@@ -159,9 +178,10 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
 
     await connection.execute(
       `INSERT INTO mouvements_stock
-       (medicament_id,lot_id,type_mouvement,quantite,reference_type,reference_id,motif)
-       VALUES (?, ?, 'entree', ?, 'entree', ?, ?)`,
-      [medicamentId, lot.insertId, quantite, entree.insertId, "Réception de stock"]
+       (medicament_id,lot_id,type_mouvement,quantite,reference_type,reference_id,motif,agent_id)
+       VALUES (?, ?, 'entree', ?, 'entree', ?, ?, ?)`,
+      [medicamentId, lotId, quantite, entree.insertId, "Réception de stock",
+        req.session?.user?.id || null]
     );
 
     await connection.commit();
@@ -186,7 +206,7 @@ router.delete("/:id", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, r
   try {
     await connection.beginTransaction();
     const [entrees] = await connection.execute(
-      "SELECT * FROM entrees WHERE id=? LIMIT 1",
+      "SELECT * FROM entrees WHERE id=? LIMIT 1 FOR UPDATE",
       [req.params.id]
     );
     if (!entrees.length) throw errorStatus(404, "Entrée non trouvée");
@@ -208,7 +228,8 @@ router.delete("/:id", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, r
 
     for (const detail of details) {
       await connection.execute(
-        "UPDATE lots SET quantite_restante=quantite_restante-?,statut='epuise' WHERE id=?",
+        `UPDATE lots SET quantite_restante=quantite_restante-?,
+         statut=CASE WHEN quantite_restante=0 AND statut<>'bloque' THEN 'epuise' ELSE statut END WHERE id=?`,
         [detail.quantite, detail.lot_id]
       );
       await connection.execute(
@@ -217,9 +238,10 @@ router.delete("/:id", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, r
       );
       await connection.execute(
         `INSERT INTO mouvements_stock
-         (medicament_id,lot_id,type_mouvement,quantite,reference_type,reference_id,motif)
-         VALUES (?, ?, 'annulation', ?, 'entree', ?, 'Annulation contrôlée d’une entrée')`,
-        [detail.medicament_id, detail.lot_id, -detail.quantite, req.params.id]
+         (medicament_id,lot_id,type_mouvement,quantite,reference_type,reference_id,motif,agent_id)
+         VALUES (?, ?, 'annulation', ?, 'entree', ?, 'Annulation contrôlée d’une entrée', ?)`,
+        [detail.medicament_id, detail.lot_id, -detail.quantite, req.params.id,
+          req.session?.user?.id || null]
       );
     }
     await connection.execute("UPDATE entrees SET statut='annulee' WHERE id=?", [req.params.id]);

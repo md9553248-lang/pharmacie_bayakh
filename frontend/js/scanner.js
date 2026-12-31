@@ -99,7 +99,7 @@ async function listerCamerasScanner(selectId) {
     const cameras = await Html5Qrcode.getCameras();
     select.innerHTML = `<option value="">Caméra par défaut</option>` +
       cameras.map((camera, index) =>
-        `<option value="${camera.id}">${camera.label || "Caméra " + (index + 1)}</option>`
+        `<option value="${camera.id}">${echapper(camera.label || "Caméra " + (index + 1))}</option>`
       ).join("");
   } catch (error) {
     select.innerHTML = `<option value="">Caméra non disponible</option>`;
@@ -178,7 +178,7 @@ async function traiterCodeScan(code, source, mode) {
   // Feedback visuel
   const zoneInfo = document.getElementById(`${mode}-scan-info`);
   if (zoneInfo) {
-    zoneInfo.innerHTML = `<span style="color:var(--gris-texte)">🔍 Recherche du code <strong>${code}</strong>…</span>`;
+    zoneInfo.innerHTML = `<span style="color:var(--gris-texte)">🔍 Recherche du code <strong>${echapper(code)}</strong>…</span>`;
   }
 
   try {
@@ -202,7 +202,7 @@ async function traiterCodeScan(code, source, mode) {
         ? `<div style="margin-top:7px;font-size:.78rem">
             ${med.lots_disponibles.map(lot =>
               `<span style="display:inline-block;margin:3px 5px 0 0;padding:3px 6px;border-radius:5px;background:#fff">
-                Lot ${lot.numero_lot} · ${lot.quantite_restante} · ${lot.date_peremption || "sans date"}
+                Lot ${echapper(lot.numero_lot)} · ${lot.quantite_restante} · ${lot.date_peremption || "sans date"}
               </span>`
             ).join("")}
            </div>`
@@ -211,7 +211,7 @@ async function traiterCodeScan(code, source, mode) {
         <div style="background:var(--vert-clair);border-radius:8px;padding:10px 12px;display:flex;align-items:center;gap:10px">
           <span style="font-size:1.2rem">✅</span>
           <div>
-            <strong>${med.nom}</strong> ${med.dosage}
+            <strong>${echapper(med.nom)}</strong> ${echapper(med.dosage)}
             <span style="color:var(--gris-texte);font-size:.8rem;display:block">
               Prix: ${med.prix} FCFA · Stock: ${med.quantite} · ${source === "usb" ? "Scanner USB" : "Caméra"}
             </span>
@@ -219,7 +219,7 @@ async function traiterCodeScan(code, source, mode) {
           </div>
         </div>`;
     }
-    toast(`${med.nom} trouvé ✅`, "success", 2000);
+    toast(`${echapper(med.nom)} trouvé ✅`, "success", 2000);
 
   } catch(e) {
     // Médicament non trouvé
@@ -231,9 +231,9 @@ async function traiterCodeScan(code, source, mode) {
             <strong>Médicament non trouvé</strong>
           </div>
           <div style="color:var(--gris-texte);font-size:.82rem;margin-bottom:10px">
-            Code scanné : <code style="background:#fff;padding:2px 6px;border-radius:4px">${code}</code>
+            Code scanné : <code style="background:#fff;padding:2px 6px;border-radius:4px">${echapper(code)}</code>
           </div>
-          <button class="btn btn-primary btn-sm" onclick="ouvrirAjoutMedDepuisScan('${code}')">
+          <button class="btn btn-primary btn-sm" data-code="${echapper(code)}" onclick="ouvrirAjoutMedDepuisScan(this.dataset.code)">
             ➕ Ajouter ce médicament
           </button>
         </div>`;
@@ -258,7 +258,7 @@ function remplirFormulaireVenteScan(med) {
     } else {
       // Option absente → créer une entrée temporaire
       const opt = new Option(
-        `${med.nom} (${med.dosage}) — stock: ${med.quantite} · ${med.prix} FCFA`,
+        `${echapper(med.nom)} (${echapper(med.dosage)}) — stock: ${med.quantite} · ${med.prix} FCFA`,
         med.id,
         true, true
       );
@@ -291,7 +291,7 @@ function remplirFormulaireEntreeScan(med) {
       sel.value = med.id;
     } else {
       const opt = new Option(
-        `${med.nom} (${med.dosage}) — stock: ${med.quantite}`,
+        `${echapper(med.nom)} (${echapper(med.dosage)}) — stock: ${med.quantite}`,
         med.id, true, true
       );
       sel.appendChild(opt);
@@ -335,15 +335,16 @@ async function chargerLotsSortieDepuisMedicament(medicamentId) {
   if (!select) return;
   try {
     const lots = await api.getLots(medicamentId);
-    const disponibles = lots.filter(lot =>
-      lot.quantite_restante > 0 &&
-      lot.statut === "actif" &&
-      lot.jours_avant_peremption !== null &&
-      lot.jours_avant_peremption >= 0
-    );
+    const motif = document.getElementById("sortie-motif").value;
+    const disponibles = lots.filter(lot => {
+      if (lot.quantite_restante <= 0) return false;
+      if (motif === "perime") return lot.statut === "expire";
+      if (["endommage", "retour_fournisseur", "correction_inventaire"].includes(motif)) return true;
+      return lot.statut === "actif";
+    });
     select.innerHTML = `<option value="">— Choisir un lot —</option>` +
       disponibles.map(lot =>
-        `<option value="${lot.id}">${lot.numero_lot} — stock: ${lot.quantite_restante} — expire: ${lot.date_peremption}</option>`
+        `<option value="${lot.id}">${echapper(lot.numero_lot)} — stock: ${lot.quantite_restante} — ${echapper(lot.statut)} — péremption: ${lot.date_peremption}</option>`
       ).join("");
   } catch (error) {
     select.innerHTML = `<option value="">Lots indisponibles</option>`;

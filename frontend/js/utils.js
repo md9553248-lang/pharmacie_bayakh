@@ -1,11 +1,17 @@
 // js/utils.js — Fonctions utilitaires partagées
 
+/* ── Échappement HTML (protection XSS) ────────────────────────────────── */
+function echapper(valeur) {
+  return String(valeur ?? "").replace(/[&<>"']/g, c => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 /* ── Toast notifications ──────────────────────────────────────────────── */
 function toast(msg, type = "success", duree = 3500) {
   const icons = { success:"✅", error:"❌", warning:"⚠️", info:"ℹ️" };
   const el = document.createElement("div");
   el.className = `toast ${type}`;
-  el.innerHTML = `<span>${icons[type]||"ℹ️"}</span><span>${msg}</span>`;
+  el.innerHTML = `<span>${icons[type]||"ℹ️"}</span><span>${echapper(msg)}</span>`;
   document.getElementById("toast-container").appendChild(el);
   setTimeout(() => {
     el.style.animation = "toastOut .3s ease forwards";

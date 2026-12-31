@@ -11,6 +11,8 @@ const pool = mysql.createPool({
   queueLimit: 0,
   enableKeepAlive: true,
   namedPlaceholders: true,
+  // Les colonnes DATE restent au format "AAAA-MM-JJ" (attendu par le FEFO et les alertes).
+  dateStrings: ["DATE"],
 });
 
 async function verifyDatabaseConnection() {

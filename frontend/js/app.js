@@ -77,12 +77,12 @@ async function chargerHistorique() {
       tbodyV.innerHTML = ventes.map(v => `
         <tr>
           <td>${dateLocale(v.date_vente)}</td>
-          <td><strong>${v.nom_medicament}</strong></td>
-          <td>${v.nom_client || "—"}</td>
+          <td><strong>${echapper(v.nom_medicament)}</strong></td>
+          <td>${v.nom_client ? echapper(v.nom_client) : "—"}</td>
           <td>${v.quantite}</td>
           <td class="fw-700 text-vert">${fcfa(v.total)}</td>
           <td>
-            <button class="btn btn-danger btn-sm btn-icon" onclick="annulerVenteHisto(${v.id},'${v.nom_medicament.replace(/'/g,"\\'")}')">🗑️</button>
+            <button class="btn btn-danger btn-sm btn-icon" data-nom="${echapper(v.nom_medicament)}" onclick="annulerVenteHisto(${v.id},this.dataset.nom)">🗑️</button>
           </td>
         </tr>`).join("");
     }
@@ -94,8 +94,8 @@ async function chargerHistorique() {
       tbodyE.innerHTML = entrees.map(e => `
         <tr>
           <td>${dateLocale(e.date_entree)}</td>
-          <td><strong>${e.medicament_nom}</strong></td>
-          <td>${e.fournisseur || "—"}</td>
+          <td><strong>${echapper(e.medicament_nom)}</strong></td>
+          <td>${e.fournisseur ? echapper(e.fournisseur) : "—"}</td>
           <td>${e.quantite}</td>
           <td>${e.prix_achat ? fcfa(e.prix_achat) : "—"}</td>
           <td>

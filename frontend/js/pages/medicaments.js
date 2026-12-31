@@ -9,7 +9,7 @@ async function chargerMedicaments(recherche = "") {
     if (!meds.length) {
       tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state">
         <div class="empty-icon">💊</div>
-        <p>Aucun médicament${recherche ? " pour « "+recherche+" »" : ""}</p>
+        <p>Aucun médicament${recherche ? " pour « "+echapper(recherche)+" »" : ""}</p>
       </div></td></tr>`;
       return;
     }
@@ -17,28 +17,28 @@ async function chargerMedicaments(recherche = "") {
       const exp   = statutExpiration(m.date_expiration);
       const stock = statutStock(m.quantite, m.seuil_alerte);
       return `<tr>
-        <td><strong>${m.nom}</strong></td>
-        <td>${m.dosage}</td>
-        <td>${m.categorie ? `<span class="badge badge-bleu">${m.categorie}</span>` : "—"}</td>
+        <td><strong>${echapper(m.nom)}</strong></td>
+        <td>${echapper(m.dosage)}</td>
+        <td>${m.categorie ? `<span class="badge badge-bleu">${echapper(m.categorie)}</span>` : "—"}</td>
         <td class="fw-700">${fcfa(m.prix)}</td>
         <td class="fw-700 ${m.quantite <= m.seuil_alerte ? "text-rouge" : ""}">${m.quantite}</td>
         <td><span class="badge ${stock.classe}">${stock.label}</span></td>
         <td>${exp ? `<span class="badge ${exp.classe}">${exp.label}</span>` : "—"}</td>
         <td>${m.code_barres
-          ? `<code style="font-size:.75rem;background:var(--gris-fond);padding:2px 6px;border-radius:4px">${m.code_barres}</code>`
+          ? `<code style="font-size:.75rem;background:var(--gris-fond);padding:2px 6px;border-radius:4px">${echapper(m.code_barres)}</code>`
           : '<span class="text-gris">—</span>'}</td>
         <td>
           <div class="actions">
             <button class="btn btn-secondary btn-sm btn-icon" title="Modifier"
               onclick="ouvrirModifMed(${m.id})">✏️</button>
             <button class="btn btn-danger btn-sm btn-icon" title="Supprimer"
-              onclick="supprimerMed(${m.id},'${m.nom.replace(/'/g,"\\'")}')">🗑️</button>
+              data-nom="${echapper(m.nom)}" onclick="supprimerMed(${m.id},this.dataset.nom)">🗑️</button>
           </div>
         </td>
       </tr>`;
     }).join("");
   } catch(e) {
-    tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><p class="text-rouge">Erreur: ${e.message}</p></div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><p class="text-rouge">Erreur: ${echapper(e.message)}</p></div></td></tr>`;
     toast(e.message, "error");
   }
 }
@@ -46,6 +46,7 @@ async function chargerMedicaments(recherche = "") {
 function ouvrirAjoutMed() {
   _medEnCours = null;
   document.getElementById("form-med").reset();
+  document.getElementById("med-quantite").value = 0;
   document.getElementById("modal-med-titre").textContent = "Ajouter un médicament";
   document.getElementById("med-id").value = "";
   document.getElementById("med-scan-info").innerHTML = "";
@@ -121,13 +122,12 @@ async function sauvegarderMed() {
     description:     document.getElementById("med-description").value.trim(),
     categorie:       document.getElementById("med-categorie").value.trim(),
     prix:            parseFloat(document.getElementById("med-prix").value),
-    quantite:        parseInt(document.getElementById("med-quantite").value),
     seuil_alerte:    parseInt(document.getElementById("med-seuil").value) || 10,
     date_expiration: document.getElementById("med-expiration").value || null,
     code_barres:     document.getElementById("med-code-barres").value.trim() || null,
   };
 
-  if (!payload.nom || !payload.dosage || isNaN(payload.prix) || isNaN(payload.quantite)) {
+  if (!payload.nom || !payload.dosage || isNaN(payload.prix)) {
     toast("Remplissez tous les champs obligatoires (*)", "warning");
     return;
   }

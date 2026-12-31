@@ -1,8 +1,23 @@
-function requireAuth(req, res, next) {
+// Relit le compte à chaque requête : un compte désactivé perd l'accès immédiatement.
+async function requireAuth(req, res, next) {
   if (!req.session?.user) {
     return res.status(401).json({ erreur: "Connexion requise" });
   }
-  return next();
+  try {
+    const { pool } = require("../config/database");
+    const [rows] = await pool.execute(
+      `SELECT u.actif,r.nom AS role FROM users u
+       JOIN roles r ON r.id=u.role_id WHERE u.id=?`,
+      [req.session.user.id]
+    );
+    if (!rows.length || !rows[0].actif) {
+      return res.status(401).json({ erreur: "Connexion requise" });
+    }
+    req.session.user.role = rows[0].role;
+    return next();
+  } catch (error) {
+    return next(error);
+  }
 }
 
 function requireRole(...roles) {

@@ -104,7 +104,7 @@ router.get("/filtres", async (req, res, next) => {
       "SELECT id,nom FROM categories ORDER BY nom"
     );
     const [utilisateurs] = await pool.query(
-      "SELECT id,nom,email FROM users WHERE actif=TRUE ORDER BY nom"
+      "SELECT id,nom FROM users WHERE actif=TRUE ORDER BY nom"
     );
     const [fournisseurs] = await pool.query(
       "SELECT id,nom FROM fournisseurs WHERE actif=TRUE ORDER BY nom"

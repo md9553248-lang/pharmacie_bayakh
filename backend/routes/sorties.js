@@ -1,7 +1,7 @@
 const express = require("express");
 const { pool } = require("../config/database");
 const { requireRole } = require("../middlewares/auth");
-const { allocationFEFO } = require("../utils/fefo");
+const { allocationSortie } = require("../utils/fefo");
 
 const router = express.Router();
 
@@ -84,20 +84,21 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
       if (!Number.isInteger(lotId) || lotId <= 0) throw httpError(400, "Lot invalide");
       lotsUtilisables = lots.filter(lot => Number(lot.id) === lotId);
     }
-    const allocation = allocationFEFO(lotsUtilisables, quantite);
+    const allocation = allocationSortie(lotsUtilisables, quantite, b.motif);
     if (allocation.restant > 0) {
-      throw httpError(409, "Aucun stock exploitable suffisamment récent");
+      throw httpError(409, "Aucun lot compatible avec ce motif pour cette quantité");
     }
 
     const dateSortie = b.date_sortie ? new Date(b.date_sortie) : new Date();
     if (Number.isNaN(dateSortie.getTime())) throw httpError(400, "Date de sortie invalide");
 
+    const numeroSortie = `SOR-${Date.now()}`;
     const [sortie] = await connection.execute(
       `INSERT INTO sorties
        (numero_sortie,motif,service_destinataire,agent_id,date_sortie,observations,statut)
        VALUES (?,?,?,?,?,?, 'validee')`,
       [
-        `SOR-${Date.now()}`,
+        numeroSortie,
         b.motif,
         b.service_destinataire || null,
         req.session?.user?.id || null,
@@ -114,9 +115,9 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
       );
       await connection.execute(
         `UPDATE lots SET quantite_restante=quantite_restante-?,
-         statut=IF(quantite_restante-? <= 0,'epuise','actif')
+         statut=CASE WHEN quantite_restante=0 AND statut<>'bloque' THEN 'epuise' ELSE statut END
          WHERE id=?`,
-        [item.prise, item.prise, item.lot.id]
+        [item.prise, item.lot.id]
       );
       await connection.execute(
         `INSERT INTO mouvements_stock
@@ -141,7 +142,7 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
 
     res.status(201).json({
       id: sortie.insertId,
-      numero_sortie: `SOR-${Date.now()}`,
+      numero_sortie: numeroSortie,
       motif: b.motif,
       quantite,
       medicament_id: medicamentId,
@@ -160,7 +161,7 @@ router.delete("/:id", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, r
   try {
     await connection.beginTransaction();
     const [sorties] = await connection.execute(
-      "SELECT * FROM sorties WHERE id=? LIMIT 1",
+      "SELECT * FROM sorties WHERE id=? LIMIT 1 FOR UPDATE",
       [req.params.id]
     );
     if (!sorties.length) throw httpError(404, "Sortie non trouvée");
@@ -172,9 +173,12 @@ router.delete("/:id", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, r
     );
     for (const detail of details) {
       await connection.execute(
-        `UPDATE lots SET quantite_restante=quantite_restante+?,
-         statut='actif' WHERE id=?`,
-        [detail.quantite, detail.lot_id]
+        `UPDATE lots SET quantite_initiale=GREATEST(quantite_initiale,quantite_restante+?),
+         quantite_restante=quantite_restante+?,
+         statut=CASE WHEN statut='bloque' THEN 'bloque'
+                     WHEN date_peremption<CURDATE() THEN 'expire' ELSE 'actif' END
+         WHERE id=?`,
+        [detail.quantite, detail.quantite, detail.lot_id]
       );
       await connection.execute(
         "UPDATE medicaments SET stock_global=stock_global+? WHERE id=?",

@@ -112,7 +112,6 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
     const b = req.body;
     if (!b.nom?.trim() || !b.dosage?.trim()) throw httpError(400, "Nom et dosage obligatoires");
     if (!Number.isFinite(Number(b.prix)) || Number(b.prix) < 0) throw httpError(400, "Prix invalide");
-    if (!Number.isInteger(Number(b.quantite)) || Number(b.quantite) < 0) throw httpError(400, "Quantité invalide");
 
     await connection.beginTransaction();
     let categorieId = null;
@@ -143,7 +142,7 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
         b.unite?.trim() || "unité",
         b.code_barres || null,
         Number(b.prix),
-        Number(b.quantite),
+        0,
         Number(b.seuil_alerte) || 10,
         b.stock_maximal == null || b.stock_maximal === "" ? null : Number(b.stock_maximal),
         b.description?.trim() || null,
@@ -171,6 +170,7 @@ router.put("/:id", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res,
   try {
     const b = req.body;
     if (!b.nom?.trim() || !b.dosage?.trim()) throw httpError(400, "Nom et dosage obligatoires");
+    if (!Number.isFinite(Number(b.prix)) || Number(b.prix) < 0) throw httpError(400, "Prix invalide");
 
     await connection.beginTransaction();
     let categorieId = null;
@@ -182,7 +182,7 @@ router.put("/:id", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res,
 
     const [result] = await connection.execute(
       `UPDATE medicaments SET categorie_id=?,nom_commercial=?,dosage=?,code_barres=?,
-       dci=?,forme_pharmaceutique=?,unite_gestion=?,prix_vente=?,stock_global=?,
+       dci=?,forme_pharmaceutique=?,unite_gestion=?,prix_vente=?,
        seuil_minimal=?,stock_maximal=?,description=?,date_expiration_approximative=? WHERE id=?`,
       [
         categorieId,
@@ -193,7 +193,6 @@ router.put("/:id", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res,
         b.forme?.trim() || null,
         b.unite?.trim() || "unité",
         Number(b.prix),
-        Number(b.quantite),
         Number(b.seuil_alerte) || 10,
         b.stock_maximal == null || b.stock_maximal === "" ? null : Number(b.stock_maximal),
         b.description?.trim() || null,

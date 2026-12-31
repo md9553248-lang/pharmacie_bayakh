@@ -11,18 +11,18 @@ async function chargerSorties(mois, annee) {
     }
     tbody.innerHTML = sorties.map(s => `
       <tr>
-        <td><strong>${s.medicament_nom}</strong><br>
-          <span class="text-gris">${s.dosage || ""}</span></td>
-        <td><code>${s.numero_lot}</code></td>
+        <td><strong>${echapper(s.medicament_nom)}</strong><br>
+          <span class="text-gris">${echapper(s.dosage)}</span></td>
+        <td><code>${echapper(s.numero_lot)}</code></td>
         <td class="fw-700">${s.quantite}</td>
         <td>${s.motif.replaceAll("_", " ")}</td>
-        <td>${s.service_destinataire || "—"}</td>
+        <td>${s.service_destinataire ? echapper(s.service_destinataire) : "—"}</td>
         <td>${dateHeureLocale(s.date_sortie)}</td>
         <td><button class="btn btn-danger btn-sm" onclick="annulerSortie(${s.id})">Annuler</button></td>
       </tr>`).join("");
   } catch (error) {
     tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">
-      <p class="text-rouge">Erreur: ${error.message}</p>
+      <p class="text-rouge">Erreur: ${echapper(error.message)}</p>
     </div></td></tr>`;
   }
 }
@@ -36,7 +36,7 @@ async function ouvrirAjoutSortie() {
     document.getElementById("sortie-med").innerHTML =
       `<option value="">— Choisir —</option>` +
       medicaments.map(m =>
-        `<option value="${m.id}">${m.nom} (${m.dosage}) — stock: ${m.quantite}</option>`
+        `<option value="${m.id}">${echapper(m.nom)} (${echapper(m.dosage)}) — stock: ${m.quantite}</option>`
       ).join("");
   } catch (error) {
     toast("Impossible de charger les médicaments", "error");
@@ -44,6 +44,10 @@ async function ouvrirAjoutSortie() {
   document.getElementById("sortie-date").value =
     new Date().toISOString().slice(0,16);
   document.getElementById("sortie-med").onchange = () => {
+    const medId = parseInt(document.getElementById("sortie-med").value);
+    if (medId) chargerLotsSortieDepuisMedicament(medId);
+  };
+  document.getElementById("sortie-motif").onchange = () => {
     const medId = parseInt(document.getElementById("sortie-med").value);
     if (medId) chargerLotsSortieDepuisMedicament(medId);
   };

@@ -11,7 +11,7 @@ async function chargerInventaires() {
     }
     tbody.innerHTML = inventaires.map(i => `
       <tr>
-        <td><strong>${i.numero_inventaire}</strong></td>
+        <td><strong>${echapper(i.numero_inventaire)}</strong></td>
         <td>${dateHeureLocale(i.date_debut)}</td>
         <td><span class="badge ${i.statut === "valide" ? "badge-vert" : i.statut === "annule" ? "badge-rouge" : "badge-jaune"}">${i.statut}</span></td>
         <td>${i.nombre_lignes || 0}</td>
@@ -48,13 +48,13 @@ async function ouvrirCompteInventaire(id) {
   const medicaments = await api.getMedicaments();
   document.getElementById("inventaire-med").innerHTML =
     `<option value="">— Choisir —</option>` +
-    medicaments.map(m => `<option value="${m.id}">${m.nom} (${m.dosage})</option>`).join("");
+    medicaments.map(m => `<option value="${m.id}">${echapper(m.nom)} (${echapper(m.dosage)})</option>`).join("");
   document.getElementById("inventaire-med").onchange = async () => {
     const medicamentId = document.getElementById("inventaire-med").value;
     const lots = medicamentId ? await api.getLots(medicamentId) : [];
     document.getElementById("inventaire-lot").innerHTML =
-      `<option value="">Stock global</option>` +
-      lots.map(l => `<option value="${l.id}">${l.numero_lot} — restant: ${l.quantite_restante}</option>`).join("");
+      `<option value="">— Choisir un lot —</option>` +
+      lots.map(l => `<option value="${l.id}">${echapper(l.numero_lot)} — restant: ${l.quantite_restante}</option>`).join("");
   };
   activerScannerUSB("inventaire");
   ouvrirModal("modal-inventaire-compte");
@@ -91,12 +91,12 @@ async function chargerLotsInventaireDepuisMedicament(medicamentId) {
   if (!select) return;
   try {
     const lots = await api.getLots(medicamentId);
-    select.innerHTML = `<option value="">Stock global</option>` +
+    select.innerHTML = `<option value="">— Choisir un lot —</option>` +
       lots.map(lot =>
-        `<option value="${lot.id}">${lot.numero_lot} — restant: ${lot.quantite_restante}</option>`
+        `<option value="${lot.id}">${echapper(lot.numero_lot)} — restant: ${lot.quantite_restante}</option>`
       ).join("");
   } catch (error) {
-    select.innerHTML = `<option value="">Stock global</option>`;
+    select.innerHTML = `<option value="">— Choisir un lot —</option>`;
   }
 }
 
@@ -109,8 +109,8 @@ async function enregistrerCompteInventaire() {
     quantite_physique: parseInt(document.getElementById("inventaire-physique").value),
     justification: document.getElementById("inventaire-justification").value.trim() || null,
   };
-  if (!payload.medicament_id || !Number.isInteger(payload.quantite_physique) || payload.quantite_physique < 0) {
-    toast("Sélectionnez un médicament et une quantité physique valide", "warning");
+  if (!payload.medicament_id || !payload.lot_id || !Number.isInteger(payload.quantite_physique) || payload.quantite_physique < 0) {
+    toast("Sélectionnez un médicament, un lot et une quantité valide", "warning");
     return;
   }
   try {

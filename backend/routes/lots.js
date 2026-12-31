@@ -17,6 +17,7 @@ function lotAlias(row) {
   const jours = expiration ? Math.ceil((expiration - today) / 86400000) : null;
   let statut = row.statut;
   if (Number(row.quantite_restante) === 0) statut = "epuise";
+  else if (row.statut === "bloque") statut = "bloque";
   else if (expiration && expiration < new Date(today.toISOString().slice(0, 10))) statut = "expire";
   else if (expiration) statut = "actif";
 
@@ -143,9 +144,10 @@ router.post("/", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, n
     );
     await connection.execute(
       `INSERT INTO mouvements_stock
-       (medicament_id,lot_id,type_mouvement,quantite,reference_type,reference_id,motif)
-       VALUES (?, ?, 'ajustement', ?, 'lot', ?, 'Création ou correction de lot')`,
-      [medicamentId, result.insertId, quantiteRestante, result.insertId]
+       (medicament_id,lot_id,type_mouvement,quantite,reference_type,reference_id,motif,agent_id)
+       VALUES (?, ?, 'ajustement', ?, 'lot', ?, 'Création ou correction de lot', ?)`,
+      [medicamentId, result.insertId, quantiteRestante, result.insertId,
+        req.session?.user?.id || null]
     );
     await connection.commit();
 

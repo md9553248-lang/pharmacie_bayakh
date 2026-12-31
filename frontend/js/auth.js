@@ -18,8 +18,8 @@ function cacherConnexion() {
 async function chargerSession() {
   try {
     const [csrfResponse, sessionResponse] = await Promise.all([
-      fetch("http://localhost:3001/api/auth/csrf", { credentials: "include" }),
-      fetch("http://localhost:3001/api/auth/me", { credentials: "include" }),
+      fetch(`${API}/auth/csrf`, { credentials: "include" }),
+      fetch(`${API}/auth/me`, { credentials: "include" }),
     ]);
     if (csrfResponse.ok) {
       const csrf = await csrfResponse.json();
@@ -56,13 +56,13 @@ async function connexionPharmacie(event) {
   afficherConnexion("");
   try {
     if (!window.PHARMACIE_CSRF_TOKEN) {
-      const csrfResponse = await fetch("http://localhost:3001/api/auth/csrf", {
+      const csrfResponse = await fetch(`${API}/auth/csrf`, {
         credentials: "include",
       });
       const csrf = await csrfResponse.json();
       window.PHARMACIE_CSRF_TOKEN = csrf.csrfToken;
     }
-    const response = await fetch("http://localhost:3001/api/auth/login", {
+    const response = await fetch(`${API}/auth/login`, {
       method: "POST",
       credentials: "include",
       headers: {
@@ -90,7 +90,7 @@ async function connexionPharmacie(event) {
 
 async function deconnexionPharmacie() {
   try {
-    await fetch("http://localhost:3001/api/auth/logout", {
+    await fetch(`${API}/auth/logout`, {
       method: "POST",
       credentials: "include",
       headers: {

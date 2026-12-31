@@ -22,7 +22,7 @@ const args = [
 if (process.env.DB_PASSWORD) args.push(`--password=${process.env.DB_PASSWORD}`);
 args.push(process.env.DB_NAME || "pharmacie_bayakh");
 
-const input = fs.createReadStream(resolved);
+const input = fs.openSync(resolved, "r");
 const processRestore = spawn("mysql", args, { stdio: [input, "inherit", "inherit"] });
 processRestore.on("error", error => {
   console.error("mysql indisponible:", error.message);

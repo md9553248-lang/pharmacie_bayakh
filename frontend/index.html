@@ -526,8 +526,8 @@
             <input type="number" id="med-prix" placeholder="Ex: 250" min="0" step="1" required>
           </div>
           <div class="form-group">
-            <label for="med-quantite">Quantité en stock *</label>
-            <input type="number" id="med-quantite" placeholder="Ex: 100" min="0" required>
+            <label for="med-quantite">Stock (géré par les entrées)</label>
+            <input type="number" id="med-quantite" value="0" disabled>
           </div>
           <div class="form-group">
             <label for="med-seuil">Seuil d'alerte</label>
@@ -731,6 +731,14 @@
             </select>
           </div>
           <div class="form-group">
+            <label for="entree-lot">Numéro de lot *</label>
+            <input type="text" id="entree-lot" maxlength="100" required>
+          </div>
+          <div class="form-group">
+            <label for="entree-peremption">Date de péremption *</label>
+            <input type="date" id="entree-peremption" required>
+          </div>
+          <div class="form-group">
             <label for="entree-qte">Quantité reçue *</label>
             <input type="number" id="entree-qte" placeholder="Ex: 50" min="1" required>
           </div>
@@ -748,7 +756,7 @@
           </div>
           <div class="form-group full">
             <label for="entree-notes">Notes</label>
-            <textarea id="entree-notes" rows="2" placeholder="Observations, numéro de lot…"></textarea>
+            <textarea id="entree-notes" rows="2" placeholder="Observations…"></textarea>
           </div>
         </div>
       </form>
@@ -793,8 +801,8 @@
             <select id="inventaire-med" required></select>
           </div>
           <div class="form-group">
-            <label for="inventaire-lot">Lot (optionnel)</label>
-            <select id="inventaire-lot"><option value="">Stock global</option></select>
+            <label for="inventaire-lot">Lot *</label>
+            <select id="inventaire-lot"><option value="">— Choisir un lot —</option></select>
           </div>
           <div class="form-group">
             <label for="inventaire-physique">Quantité physique *</label>
@@ -874,7 +882,7 @@
           </div>
           <div class="form-group">
             <label for="vente-prix">Prix unitaire (FCFA) *</label>
-            <input type="number" id="vente-prix" placeholder="Ex: 250" min="0" step="1" required
+            <input type="number" id="vente-prix" placeholder="Ex: 250" min="0" step="1" required readonly
               oninput="calculerTotalVente()">
           </div>
           <div class="form-group full">

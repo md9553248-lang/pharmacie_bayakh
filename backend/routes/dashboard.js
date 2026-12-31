@@ -1,6 +1,7 @@
 const express = require("express");
 const { pool } = require("../config/database");
 const { financialSummary } = require("../utils/report");
+const { requireRole } = require("../middlewares/auth");
 
 const router = express.Router();
 
@@ -46,20 +47,19 @@ router.get("/", async (req, res, next) => {
        ORDER BY stock_global ASC LIMIT 20`
     );
     const [expires] = await pool.query(
-      `SELECT id,nom_commercial AS nom,dosage,stock_global AS quantite,
-              date_expiration_approximative AS date_expiration
-       FROM medicaments
-       WHERE actif=TRUE AND date_expiration_approximative<CURDATE()
-       ORDER BY date_expiration_approximative ASC LIMIT 20`
+      `SELECT m.id,m.nom_commercial AS nom,m.dosage,l.quantite_restante AS quantite,
+              l.date_peremption AS date_expiration
+       FROM lots l JOIN medicaments m ON m.id=l.medicament_id
+       WHERE m.actif=TRUE AND l.quantite_restante>0 AND l.date_peremption<CURDATE()
+       ORDER BY l.date_peremption ASC LIMIT 20`
     );
     const [expirantBientot] = await pool.query(
-      `SELECT id,nom_commercial AS nom,dosage,stock_global AS quantite,
-              date_expiration_approximative AS date_expiration
-       FROM medicaments
-       WHERE actif=TRUE
-         AND date_expiration_approximative>=CURDATE()
-         AND date_expiration_approximative<=DATE_ADD(CURDATE(),INTERVAL 90 DAY)
-       ORDER BY date_expiration_approximative ASC LIMIT 20`
+      `SELECT m.id,m.nom_commercial AS nom,m.dosage,l.quantite_restante AS quantite,
+              l.date_peremption AS date_expiration
+       FROM lots l JOIN medicaments m ON m.id=l.medicament_id
+       WHERE m.actif=TRUE AND l.quantite_restante>0 AND l.date_peremption>=CURDATE()
+         AND l.date_peremption<=DATE_ADD(CURDATE(),INTERVAL 90 DAY)
+       ORDER BY l.date_peremption ASC LIMIT 20`
     );
     const [derniersLots] = await pool.query(
       `SELECT m.nom_commercial AS nom,m.dosage,l.quantite_restante AS quantite,
@@ -126,7 +126,7 @@ router.get("/", async (req, res, next) => {
   }
 });
 
-router.get("/bilan", async (req, res, next) => {
+router.get("/bilan", requireRole("ADMINISTRATEUR", "PHARMACIEN"), async (req, res, next) => {
   try {
     const mois = Number(req.query.mois);
     const annee = Number(req.query.annee);
